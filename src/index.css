@@ -1,0 +1,210 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Fraunces", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-hand: "Caveat", cursive;
+
+  --color-blush: #ffd6e8;
+  --color-blush-deep: #ff9ec7;
+  --color-lavender: #e4d5ff;
+  --color-lavender-deep: #b898ff;
+  --color-peach: #ffe3cc;
+  --color-cream: #fff9f3;
+  --color-butter: #fff3c7;
+  --color-sky: #d6efff;
+  --color-mint: #d7f7ea;
+  --color-ink: #3a223d;
+  --color-ink-soft: #64456c;
+  --color-berry: #d84b86;
+}
+
+@layer base {
+  html {
+    background-color: #fff7fb;
+    color: #3a223d;
+    font-family: var(--font-sans);
+    scroll-behavior: auto; /* Controlled by Lenis */
+    overflow-x: clip; /* Preserves position: sticky on all viewports */
+  }
+
+  body {
+    overflow-x: clip;
+    position: relative;
+    min-height: 100vh;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Custom pastel scrollbar */
+  ::-webkit-scrollbar {
+    width: 9px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #fff3f8;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, #ffafd2 0%, #cdb5ff 100%);
+    border-radius: 999px;
+    border: 2px solid #fff3f8;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: linear-gradient(180deg, #ff8ec0 0%, #b594ff 100%);
+  }
+}
+
+/* Dreamcore paper grain overlay (GPU friendly, pointer-events none) */
+.paper-grain {
+  background-image: radial-gradient(rgba(58, 34, 61, 0.042) 1px, transparent 0);
+  background-size: 22px 22px;
+}
+
+/* Pastel gingham pattern for Polaroid desk */
+.pastel-gingham {
+  background-color: #fff5f9;
+  background-image:
+    linear-gradient(90deg, rgba(255, 189, 219, 0.22) 50%, transparent 50%),
+    linear-gradient(rgba(214, 195, 255, 0.22) 50%, transparent 50%);
+  background-size: 44px 44px;
+}
+
+/* Notebook lined stationery paper */
+.notebook-paper {
+  background-color: #fffdf9;
+  background-image:
+    linear-gradient(
+      90deg,
+      transparent 30px,
+      rgba(255, 165, 200, 0.35) 30px,
+      rgba(255, 165, 200, 0.35) 32px,
+      transparent 32px
+    ),
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0px,
+      transparent 31px,
+      rgba(184, 152, 255, 0.2) 31px,
+      rgba(184, 152, 255, 0.2) 32px
+    );
+}
+
+/* Glassmorphism pastel card */
+.glass-pastel {
+  background: rgba(255, 252, 254, 0.76);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1.5px solid rgba(255, 255, 255, 0.88);
+  box-shadow:
+    0 20px 50px -20px rgba(173, 111, 168, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+}
+
+/* Perforated golden ticket card for 10-hug easter egg */
+.golden-ticket {
+  background: linear-gradient(135deg, #fff9e3 0%, #ffe6f2 52%, #efe4ff 100%);
+  border: 2px dashed #e29bc0;
+  box-shadow:
+    0 24px 54px -20px rgba(216, 75, 134, 0.42),
+    inset 0 0 0 4px rgba(255, 255, 255, 0.72);
+}
+
+/* 3D flip card utilities */
+.perspective-1200 {
+  perspective: 1200px;
+}
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+.backface-hidden {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.rotate-y-180 {
+  transform: rotateY(180deg);
+}
+
+/* Soft floating keyframes */
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translate3d(0, 0px, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(0, -14px, 0) rotate(2deg);
+  }
+}
+
+@keyframes floatReverse {
+  0%, 100% {
+    transform: translate3d(0, 0px, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(0, 12px, 0) rotate(-2.5deg);
+  }
+}
+
+@keyframes shimmerGlow {
+  0%, 100% {
+    opacity: 0.6;
+    transform: scale(0.95);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+}
+
+@keyframes spinSlow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes heartbeatSoft {
+  0%, 100% {
+    transform: scale(1);
+  }
+  18% {
+    transform: scale(1.18);
+  }
+  34% {
+    transform: scale(0.98);
+  }
+  48% {
+    transform: scale(1.12);
+  }
+  65% {
+    transform: scale(1);
+  }
+}
+
+.animate-float-slow {
+  animation: floatSlow 6.5s ease-in-out infinite;
+}
+
+.animate-float-reverse {
+  animation: floatReverse 7.5s ease-in-out infinite;
+}
+
+.animate-shimmer {
+  animation: shimmerGlow 3.2s ease-in-out infinite;
+}
+
+.animate-spin-slow {
+  animation: spinSlow 14s linear infinite;
+}
+
+.animate-heartbeat {
+  animation: heartbeatSoft 1.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-float-slow,
+  .animate-float-reverse,
+  .animate-shimmer,
+  .animate-spin-slow,
+  .animate-heartbeat {
+    animation: none !important;
+  }
+}
