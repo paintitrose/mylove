@@ -4,8 +4,8 @@ export interface DedicationNames {
   isPersonalized: boolean;
 }
 
-const DEFAULT_RECIPIENT = 'mi amor';
-const DEFAULT_SENDER = 'Tu persona que se derrite por ti';
+const DEFAULT_RECIPIENT = 'mi chiquitita hermosa';
+const DEFAULT_SENDER = 'El loco que no te para de amar (Gris)';
 
 function sanitizeName(raw: string | null, maxLen = 36): string | null {
   if (!raw) return null;
@@ -17,10 +17,6 @@ function sanitizeName(raw: string | null, maxLen = 36): string | null {
   return cleaned.length > 0 ? cleaned : null;
 }
 
-/**
- * Reads optional ?para=...&de=... URL query parameters so anyone sharing the
- * public GitHub Pages link can dedicate it by name with zero backend.
- */
 export function getDedicationFromUrl(): DedicationNames {
   if (typeof window === 'undefined') {
     return {
@@ -39,14 +35,4 @@ export function getDedicationFromUrl(): DedicationNames {
     sender: de ?? DEFAULT_SENDER,
     isPersonalized: Boolean(para || de),
   };
-}
-
-export function buildDedicationUrl(para: string, de: string): string {
-  const url = new URL(window.location.href);
-  url.search = '';
-  const cleanPara = sanitizeName(para, 32);
-  const cleanDe = sanitizeName(de, 36);
-  if (cleanPara) url.searchParams.set('para', cleanPara);
-  if (cleanDe) url.searchParams.set('de', cleanDe);
-  return url.toString();
 }

@@ -5,13 +5,14 @@ import { useSound } from '../../hooks/useSound';
 
 const CHAPTER_LABELS = [
   { threshold: 0, label: 'Inicio ✦' },
-  { threshold: 0.13, label: 'Misma Luna' },
-  { threshold: 0.3, label: 'Scrapbook' },
-  { threshold: 0.49, label: 'El Reencuentro' },
-  { threshold: 0.64, label: 'Planes Juntos' },
-  { threshold: 0.77, label: 'Constelación' },
-  { threshold: 0.87, label: 'Sobrecitos' },
-  { threshold: 0.95, label: 'Para Siempre' },
+  { threshold: 0.11, label: 'Tú & Yo' },
+  { threshold: 0.28, label: 'Scrapbook' },
+  { threshold: 0.44, label: 'Vinilo Lado A' },
+  { threshold: 0.57, label: 'Nuestros Planes' },
+  { threshold: 0.69, label: 'Polaroids' },
+  { threshold: 0.8, label: 'Constelación' },
+  { threshold: 0.89, label: 'Sobrecitos' },
+  { threshold: 0.96, label: 'Para Siempre' },
 ];
 
 interface ScrollProgressRibbonProps {
@@ -58,11 +59,10 @@ export function ScrollProgressRibbon({ recipientName }: ScrollProgressRibbonProp
       <div className="pointer-events-none fixed top-3 right-0 left-0 z-40 flex justify-center px-3 sm:top-3.5">
         <motion.div
           layout
-          className={`pointer-events-auto flex items-center gap-2.5 rounded-full px-3.5 py-1.5 shadow-sm transition-colors sm:gap-3 sm:px-4 sm:py-2 ${
-            isComplete
-              ? 'border-2 border-[#ffe29e] bg-gradient-to-r from-[#fff5cf]/95 via-[#ffe3f0]/95 to-[#eadbff]/95 shadow-[0_12px_30px_-10px_rgba(216,75,134,0.48)] backdrop-blur-md'
-              : 'glass-pastel'
-          }`}
+          className={`pointer-events-auto flex items-center gap-2.5 rounded-full px-3.5 py-1.5 shadow-sm transition-colors sm:gap-3 sm:px-4 sm:py-2 ${isComplete
+            ? 'border-2 border-[#ffe29e] bg-gradient-to-r from-[#fff5cf]/95 via-[#ffe3f0]/95 to-[#eadbff]/95 shadow-[0_12px_30px_-10px_rgba(216,75,134,0.48)] backdrop-blur-md'
+            : 'glass-pastel'
+            }`}
         >
           <span className="font-hand text-base font-bold text-[#d84b86] sm:text-lg">
             {isComplete ? '¡Llegaste al final!' : currentChapter}
@@ -78,9 +78,8 @@ export function ScrollProgressRibbon({ recipientName }: ScrollProgressRibbonProp
               style={{ left: `${progress * 100}%` }}
             >
               <Heart
-                className={`h-3.5 w-3.5 fill-[#d84b86] text-white drop-shadow ${
-                  isComplete ? 'animate-heartbeat' : ''
-                }`}
+                className={`h-3.5 w-3.5 fill-[#d84b86] text-white drop-shadow ${isComplete ? 'animate-heartbeat' : ''
+                  }`}
               />
             </div>
           </div>
@@ -99,7 +98,7 @@ export function ScrollProgressRibbon({ recipientName }: ScrollProgressRibbonProp
               className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-[#d84b86] px-2.5 py-1 text-[11px] font-bold text-white shadow-xs transition hover:bg-[#c13c75]"
             >
               <Gift className="h-3 w-3" />
-              <span>100% ✦ Regalo</span>
+              <span>100% ✦</span>
             </motion.button>
           ) : (
             <span className="text-[11px] font-bold tabular-nums text-[#64456c]">
@@ -109,7 +108,7 @@ export function ScrollProgressRibbon({ recipientName }: ScrollProgressRibbonProp
         </motion.div>
       </div>
 
-      {/* 100% Secret Reward Modal */}
+      {/* 100% Secret Reward Modal with Bespoke Vector Crest */}
       <AnimatePresence>
         {showSecretModal && (
           <motion.div
@@ -139,23 +138,82 @@ export function ScrollProgressRibbon({ recipientName }: ScrollProgressRibbonProp
                   playSoftPop();
                   setShowSecretModal(false);
                 }}
-                aria-label="Cerrar regalo secreto"
+                aria-label="Cerrar secreto"
                 className="absolute top-4 right-4 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-white/90 text-[#5c3b63] shadow-xs transition hover:bg-[#ffd6e8]"
               >
                 <X className="h-4 w-4" />
               </button>
 
-              <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-white/90 text-3xl shadow-sm">
-                🌙💌
+              {/* Bespoke Handcrafted Celestial Wax-Seal Ribbon Crest (no raw emojis) */}
+              <div className="mx-auto flex h-24 w-24 items-center justify-center">
+                <svg viewBox="0 0 100 100" className="h-full w-full drop-shadow-sm">
+                  <defs>
+                    <linearGradient id="crestRing" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stopColor="#ff9ec7" />
+                      <stop offset="50%" stopColor="#d1b3ff" />
+                      <stop offset="100%" stopColor="#ffd98a" />
+                    </linearGradient>
+                    <linearGradient id="crestCenter" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stopColor="#ff82b8" />
+                      <stop offset="100%" stopColor="#d84b86" />
+                    </linearGradient>
+                  </defs>
+                  {/* Delicate trailing silk ribbons */}
+                  <path
+                    d="M36 68 L28 94 L42 86 L48 95 L50 70 Z"
+                    fill="#ffc0de"
+                    stroke="#ffffff"
+                    strokeWidth="2"
+                  />
+                  <path
+                    d="M64 68 L72 94 L58 86 L52 95 L50 70 Z"
+                    fill="#dfd0ff"
+                    stroke="#ffffff"
+                    strokeWidth="2"
+                  />
+                  {/* Outer scalloped celestial wreath */}
+                  <circle
+                    cx="50"
+                    cy="44"
+                    r="34"
+                    fill="#ffffff"
+                    stroke="url(#crestRing)"
+                    strokeWidth="4"
+                  />
+                  <circle
+                    cx="50"
+                    cy="44"
+                    r="27"
+                    fill="#fff7fb"
+                    stroke="#f6c7df"
+                    strokeWidth="1.5"
+                    strokeDasharray="3 3"
+                  />
+                  {/* Inner wax-heart medallion */}
+                  <circle cx="50" cy="44" r="19" fill="url(#crestCenter)" />
+                  <path
+                    d="M50 53.5 C50 53.5 39.5 46.8 39.5 40.5 C39.5 36.8 42.4 34.4 45.6 34.4 C47.7 34.4 49.2 35.6 50 37.1 C50.8 35.6 52.3 34.4 54.4 34.4 C57.6 34.4 60.5 36.8 60.5 40.5 C60.5 46.8 50 53.5 50 53.5 Z"
+                    fill="#ffffff"
+                  />
+                  {/* Orbiting golden sparkles */}
+                  <path
+                    d="M21 20 L23 25 L28 27 L23 29 L21 34 L19 29 L14 27 L19 25 Z"
+                    fill="#ffd36e"
+                  />
+                  <path
+                    d="M80 18 L81.6 22 L85.5 23.5 L81.6 25 L80 29 L78.4 25 L74.5 23.5 L78.4 22 Z"
+                    fill="#ffd36e"
+                  />
+                </svg>
               </div>
 
-              <p className="font-hand mt-4 text-2xl font-bold text-[#d84b86]">
+              <p className="font-hand mt-2 text-2xl font-bold text-[#d84b86]">
                 ✦ 100% recorrido de principio a fin ✦
               </p>
 
               <h3
                 id="hundred-secret-title"
-                className="font-display mt-2 text-2xl font-bold text-[#3a223d] sm:text-3xl"
+                className="font-display mt-1.5 text-2xl font-bold text-[#3a223d] sm:text-3xl"
               >
                 Posdata secreta para {recipientName}
               </h3>
@@ -164,8 +222,8 @@ export function ScrollProgressRibbon({ recipientName }: ScrollProgressRibbonProp
                 Si llegaste hasta el 100% leyendo cada rinconcito, significa que te tomaste el tiempo de sentir cada detalle que preparé para ti. Solo quería agregar una cosita más:
               </p>
 
-              <p className="font-hand mt-4 rounded-2xl bg-white/75 px-4 py-3 text-2xl font-bold text-[#3a223d]">
-                “Te elegiría a ti en esta vida, en la siguiente y con cualquier distancia de por medio.”
+              <p className="font-hand mt-4 rounded-2xl bg-white/80 px-4 py-3 text-2xl font-bold text-[#3a223d]">
+                “Te elegiría a ti en esta vida, en la siguiente y en cada cielo que nos toque mirar.”
               </p>
 
               <div className="mt-6 flex items-center justify-center gap-1.5 text-xs font-bold text-[#a45ac7]">

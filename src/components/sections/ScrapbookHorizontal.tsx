@@ -30,7 +30,7 @@ export function ScrapbookHorizontal({ reducedMotion }: ScrapbookHorizontalProps)
 
     // Desktop: Pinned horizontal scroll + inner image parallax
     mm.add('(min-width: 1024px)', () => {
-      const getScrollAmount = () => -(track.scrollWidth - window.innerWidth + 96);
+      const getScrollAmount = () => -(track.scrollWidth - window.innerWidth);
 
       const horizontalTween = gsap.to(track, {
         x: getScrollAmount,
@@ -38,7 +38,7 @@ export function ScrapbookHorizontal({ reducedMotion }: ScrapbookHorizontalProps)
         scrollTrigger: {
           trigger: wrapper,
           start: 'top top',
-          end: () => `+=${Math.max(900, track.scrollWidth - window.innerWidth + 300)}`,
+          end: () => `+=${Math.max(900, track.scrollWidth - window.innerWidth + 240)}`,
           pin: true,
           scrub: 0.9,
           invalidateOnRefresh: true,
@@ -102,7 +102,7 @@ export function ScrapbookHorizontal({ reducedMotion }: ScrapbookHorizontalProps)
               <span className="font-display text-2xl italic opacity-75">II.</span>
               <span className="h-px w-10 bg-[#e5a8c9]" aria-hidden="true" />
               <span className="font-hand text-2xl font-bold sm:text-3xl">
-                nuestro diario a distancia
+                nuestro diario de momentos
               </span>
             </div>
 
@@ -120,10 +120,10 @@ export function ScrapbookHorizontal({ reducedMotion }: ScrapbookHorizontalProps)
         </div>
       </div>
 
-      {/* Horizontal Track on Desktop / Vertical Stack on Mobile */}
+      {/* Horizontal Track on Desktop (aligned with centered max-w-6xl grid) / Vertical Stack on Mobile */}
       <div
         ref={trackRef}
-        className="flex flex-col gap-9 px-4 sm:px-8 lg:w-max lg:flex-row lg:items-center lg:gap-12 lg:px-16"
+        className="flex flex-col gap-9 px-4 sm:px-8 lg:w-max lg:flex-row lg:items-center lg:gap-12 lg:pl-[max(2rem,calc((100vw-72rem)/2+2rem))] lg:pr-[max(4rem,calc((100vw-72rem)/2+4rem))]"
       >
         {loveConfig.chapters.map((chapter, index) => (
           <article

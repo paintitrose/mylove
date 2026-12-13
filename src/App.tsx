@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import { AnimatePresence } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { loveConfig } from './data/loveConfig';
 import { getDedicationFromUrl } from './core/personalize';
 import { soundEngine } from './core/audio/soundEngine';
 import { initSmoothScroll } from './core/motion/smoothScroll';
 import { useReducedMotion } from './hooks/useReducedMotion';
+import { usePerformanceTier } from './hooks/usePerformanceTier';
 import { DreamyBackdropCanvas } from './components/canvas/DreamyBackdropCanvas';
 import { MagicCursorTrail } from './components/canvas/MagicCursorTrail';
 import { ScrollProgressRibbon } from './components/ui/ScrollProgressRibbon';
@@ -14,6 +15,7 @@ import { EnvelopeGate } from './components/sections/EnvelopeGate';
 import { HeroParallax } from './components/sections/HeroParallax';
 import { DistanceVerticalParallax } from './components/sections/DistanceVerticalParallax';
 import { ScrapbookHorizontal } from './components/sections/ScrapbookHorizontal';
+import { VinylMixtapeDedication } from './components/sections/VinylMixtapeDedication';
 import { ReunionEditorialParallax } from './components/sections/ReunionEditorialParallax';
 import { PolaroidDesk } from './components/sections/PolaroidDesk';
 import { ConstellationJar } from './components/sections/ConstellationJar';
@@ -23,6 +25,8 @@ import { FinaleLoveLetter } from './components/sections/FinaleLoveLetter';
 export default function App() {
   const [entered, setEntered] = useState(false);
   const reducedMotion = useReducedMotion();
+  const perfTier = usePerformanceTier(reducedMotion);
+  const isLiteMode = perfTier === 'lite';
   const dedication = useMemo(() => getDedicationFromUrl(), []);
 
   useEffect(() => {
@@ -34,7 +38,8 @@ export default function App() {
 
   useEffect(() => {
     if (!entered) return;
-    const cleanup = initSmoothScroll(reducedMotion);
+    // On low-end mobile devices (isLiteMode), rely on native OS 60fps touch scrolling instead of JS Lenis
+    const cleanup = initSmoothScroll(reducedMotion || isLiteMode);
     const refreshTimer = window.setTimeout(() => {
       ScrollTrigger.refresh();
     }, 380);
@@ -45,41 +50,39 @@ export default function App() {
       window.clearTimeout(refreshTimer);
       cleanup();
     };
-  }, [entered, reducedMotion]);
-
-  const handleOpenPortal = async () => {
-    await soundEngine.unlockAndStart();
-    // Allow full 2-stage wax seal pop -> flap swing -> letter rise before dissolving
-    window.setTimeout(() => {
-      setEntered(true);
-    }, 920);
-  };
+  }, [entered, reducedMotion, isLiteMode]);
 
   return (
     <div className="paper-grain relative min-h-screen text-[#3a223d]">
-      {/* Persistent Three.js WebGL Pastel Aurora & Floating 3D Petals */}
-      <DreamyBackdropCanvas reducedMotion={reducedMotion} />
+      {/* Persistent Three.js WebGL Pastel Aurora (auto-switches to lightweight CSS aurora on low-end phones) */}
+      <DreamyBackdropCanvas reducedMotion={reducedMotion} liteMode={isLiteMode} />
 
-      {/* Sparkle & Pastel Heart Cursor Trail */}
-      <MagicCursorTrail reducedMotion={reducedMotion} />
+      {/* Pixel-exact Sparkle & Pastel Heart Cursor Trail (auto-disabled in lite mode) */}
+      <MagicCursorTrail reducedMotion={reducedMotion || isLiteMode} />
 
-      {/* Act 0: Wax-Sealed Envelope Gate */}
+      {/* Act 0: Pure Wax-Sealed Envelope Gate with Dive-Into-Letter Zoom Transition */}
       <AnimatePresence>
         {!entered && (
           <EnvelopeGate
             recipientName={dedication.recipient}
-            onOpen={handleOpenPortal}
+            onUnlockAudio={() => soundEngine.unlockAndStart()}
+            onComplete={() => setEntered(true)}
           />
         )}
       </AnimatePresence>
 
-      {/* Main 8-Act Romantic Experience */}
+      {/* Main Experience emerging seamlessly from inside the opened letter */}
       {entered && (
         <>
           <ScrollProgressRibbon recipientName={dedication.recipient} />
           <FloatingCassettePlayer />
 
-          <main className="relative z-10">
+          <motion.main
+            initial={reducedMotion ? false : { opacity: 0, scale: 0.965 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
+            className="relative z-10"
+          >
             <HeroParallax
               recipientName={dedication.recipient}
               isPersonalized={dedication.isPersonalized}
@@ -87,16 +90,23 @@ export default function App() {
             />
             <DistanceVerticalParallax reducedMotion={reducedMotion} />
             <ScrapbookHorizontal reducedMotion={reducedMotion} />
+
+            {/* ==============================================================
+                MÓDULO OPCIONAL PARA NOVIO MELÓMANO (Tocadiscos de Vinilo)
+                Para otras parejas, simplemente comenta la siguiente línea:
+                ============================================================== */}
+            <VinylMixtapeDedication />
+
             <ReunionEditorialParallax reducedMotion={reducedMotion} />
             <PolaroidDesk reducedMotion={reducedMotion} />
-            <ConstellationJar />
+            <ConstellationJar recipientName={dedication.recipient} />
             <OpenWhenEnvelopes senderSignature={dedication.sender} />
             <FinaleLoveLetter
               recipientName={dedication.recipient}
               senderSignature={dedication.sender}
               reducedMotion={reducedMotion}
             />
-          </main>
+          </motion.main>
         </>
       )}
     </div>

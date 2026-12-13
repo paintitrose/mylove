@@ -3,6 +3,7 @@ import * as THREE from 'three';
 
 interface DreamyBackdropCanvasProps {
   reducedMotion: boolean;
+  liteMode?: boolean;
 }
 
 const VERTEX_SHADER = /* glsl */ `
@@ -100,10 +101,14 @@ const FRAGMENT_SHADER = /* glsl */ `
  * 2) 3D floating sparkling petals/dust particles with depth parallax
  * Automatically budgets particles on mobile and pauses when tab is hidden.
  */
-export function DreamyBackdropCanvas({ reducedMotion }: DreamyBackdropCanvasProps) {
+export function DreamyBackdropCanvas({
+  reducedMotion,
+  liteMode = false,
+}: DreamyBackdropCanvasProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
+    if (liteMode) return;
     const container = containerRef.current;
     if (!container) return;
 
@@ -324,7 +329,16 @@ export function DreamyBackdropCanvas({ reducedMotion }: DreamyBackdropCanvasProp
         container.removeChild(renderer.domElement);
       }
     };
-  }, [reducedMotion]);
+  }, [reducedMotion, liteMode]);
+
+  if (liteMode) {
+    return (
+      <div
+        aria-hidden="true"
+        className="pastel-aurora-lite pointer-events-none fixed inset-0 -z-10 overflow-hidden"
+      />
+    );
+  }
 
   return (
     <div

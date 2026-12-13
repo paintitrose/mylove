@@ -16,6 +16,8 @@ export function FloatingCassettePlayer() {
     isMuted,
     volume,
     mode,
+    activeTrackTitle,
+    activeTrackArtist,
     togglePlay,
     toggleMute,
     setVolume,
@@ -26,13 +28,15 @@ export function FloatingCassettePlayer() {
   const [volumeOpen, setVolumeOpen] = useState(false);
 
   const trackTitle =
-    mode === 'custom'
+    activeTrackTitle ??
+    (mode === 'custom'
       ? loveConfig.audio.customTrackTitle
-      : loveConfig.audio.synthTrackTitle;
+      : loveConfig.audio.synthTrackTitle);
   const trackArtist =
-    mode === 'custom'
+    activeTrackArtist ??
+    (mode === 'custom'
       ? loveConfig.audio.customTrackArtist
-      : loveConfig.audio.synthTrackArtist;
+      : loveConfig.audio.synthTrackArtist);
 
   return (
     <motion.aside

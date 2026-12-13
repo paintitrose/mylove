@@ -1,25 +1,73 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
   <defs>
-    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#ffd6e8" />
-      <stop offset="55%" stop-color="#e4d5ff" />
-      <stop offset="100%" stop-color="#d6efff" />
+    <linearGradient id="skyBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffe0ef" />
+      <stop offset="50%" stop-color="#eadbff" />
+      <stop offset="100%" stop-color="#d7f0ff" />
     </linearGradient>
-    <linearGradient id="heart" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#ff7eb6" />
-      <stop offset="100%" stop-color="#d84b86" />
+    <linearGradient id="envBody" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#fff8fc" />
+      <stop offset="100%" stop-color="#ffd9eb" />
     </linearGradient>
+    <linearGradient id="envFlap" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffc0de" />
+      <stop offset="100%" stop-color="#ffe5f2" />
+    </linearGradient>
+    <linearGradient id="waxSeal" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ff7ab8" />
+      <stop offset="55%" stop-color="#e34d8c" />
+      <stop offset="100%" stop-color="#b83473" />
+    </linearGradient>
+    <linearGradient id="moonGold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fff8cc" />
+      <stop offset="100%" stop-color="#ffd479" />
+    </linearGradient>
+    <filter id="softShadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#9e5299" flood-opacity="0.28" />
+    </filter>
   </defs>
-  <rect x="4" y="4" width="56" height="56" rx="18" fill="url(#bg)" stroke="#ffffff" stroke-width="3" />
+
+  <!-- Dreamy pastel rounded medallion backdrop -->
+  <rect x="6" y="6" width="116" height="116" rx="34" fill="url(#skyBg)" stroke="#ffffff" stroke-width="5" />
+
+  <!-- Subtle starry sparkle halo -->
+  <circle cx="28" cy="30" r="3" fill="#ffffff" opacity="0.9" />
+  <circle cx="100" cy="96" r="2.6" fill="#ffffff" opacity="0.85" />
+  <path d="M98 21 L100.8 27.5 L107.5 30 L100.8 32.5 L98 39 L95.2 32.5 L88.5 30 L95.2 27.5 Z" fill="#fff4b8" />
+
+  <!-- Delicate glowing crescent moon peeking behind top-left of envelope -->
   <path
-    d="M32 49 C32 49 14 37.5 14 25.5 C14 19 19 14.5 25 14.5 C28.6 14.5 30.8 16.5 32 18.8 C33.2 16.5 35.4 14.5 39 14.5 C45 14.5 50 19 50 25.5 C50 37.5 32 49 32 49 Z"
-    fill="url(#heart)"
+    d="M36 22 C24 23 16 33 17 45 C18 56 28 63 39 60 C44 59 48 56 50 52 C41 54 32 48 31 38 C30 31 32 25 36 22 Z"
+    fill="url(#moonGold)"
     stroke="#ffffff"
-    stroke-width="2.6"
+    stroke-width="2.5"
     stroke-linejoin="round"
   />
+
+  <!-- Handcrafted pastel love envelope -->
+  <g filter="url(#softShadow)">
+    <rect x="24" y="42" width="80" height="56" rx="13" fill="url(#envBody)" stroke="#ffffff" stroke-width="3.5" />
+    <!-- Bottom folded pocket crease -->
+    <path d="M27 94 L64 65 L101 94" fill="#ffe6f3" stroke="#f7b7d7" stroke-width="2" stroke-linejoin="round" />
+    <!-- Top envelope flap -->
+    <path d="M26 45 L64 74 L102 45 Z" fill="url(#envFlap)" stroke="#ffffff" stroke-width="2.5" stroke-linejoin="round" />
+  </g>
+
+  <!-- Embossed crimson-pink wax seal with tiny highlight & heart -->
+  <circle cx="64" cy="72" r="15" fill="url(#waxSeal)" stroke="#ffe5f1" stroke-width="3" />
+  <circle cx="64" cy="72" r="11" fill="none" stroke="#ffafd2" stroke-width="1.2" opacity="0.7" />
   <path
-    d="M49 12 L50.6 16.4 L55 18 L50.6 19.6 L49 24 L47.4 19.6 L43 18 L47.4 16.4 Z"
-    fill="#fff3b0"
+    d="M64 79.5 C64 79.5 55.5 74 55.5 68.8 C55.5 65.8 57.8 63.8 60.4 63.8 C62.1 63.8 63.3 64.8 64 66 C64.7 64.8 65.9 63.8 67.6 63.8 C70.2 63.8 72.5 65.8 72.5 68.8 C72.5 74 64 79.5 64 79.5 Z"
+    fill="#ffffff"
   />
+
+  <!-- Tiny cherry blossom tucked on top-right corner -->
+  <g transform="translate(95 45) scale(0.55)">
+    <ellipse cx="0" cy="-12" rx="7" ry="10" fill="#ffb8d9" stroke="#ffffff" stroke-width="2" />
+    <ellipse cx="11" cy="-4" rx="7" ry="10" transform="rotate(72 11 -4)" fill="#ffd2e8" stroke="#ffffff" stroke-width="2" />
+    <ellipse cx="7" cy="10" rx="7" ry="10" transform="rotate(144 7 10)" fill="#ffb8d9" stroke="#ffffff" stroke-width="2" />
+    <ellipse cx="-7" cy="10" rx="7" ry="10" transform="rotate(216 -7 10)" fill="#ffd2e8" stroke="#ffffff" stroke-width="2" />
+    <ellipse cx="-11" cy="-4" rx="7" ry="10" transform="rotate(288 -11 -4)" fill="#ffb8d9" stroke="#ffffff" stroke-width="2" />
+    <circle cx="0" cy="0" r="5" fill="#ffe68a" />
+  </g>
 </svg>

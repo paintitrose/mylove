@@ -1,3 +1,13 @@
+import type { SynthMoodId } from '../core/audio/soundEngine';
+
+export type EnvelopeSealVariant =
+  | 'paper-plane'
+  | 'celestial-compass'
+  | 'cozy-tea'
+  | 'dream-moon'
+  | 'melody-headphones'
+  | 'sakura-butterfly';
+
 export interface ScrapbookChapter {
   id: string;
   chapterNum: string;
@@ -41,6 +51,7 @@ export interface OpenWhenLetter {
   moodNote: string;
   envelopeTint: string;
   sealColor: string;
+  sealVariant: EnvelopeSealVariant;
   salutation: string;
   body: string[];
   postscript: string;
@@ -60,9 +71,34 @@ export interface HugMilestone {
   extraBurst: number;
 }
 
+export interface VinylTrack {
+  id: string;
+  number: string;
+  moodId: SynthMoodId;
+  title: string;
+  artist: string;
+  subtitle: string;
+  /** Portada del álbum en public/covers/... */
+  coverImage: string;
+  /** Ruta relativa del fragmento MP3 en public/audio/tracks/... */
+  audioUrl: string;
+  vinylAccent: string;
+  lyricsQuote: string;
+  linerNote: string;
+}
+
+export interface NarrativeBeat {
+  id: string;
+  numeral: string;
+  lead: string;
+  accent: string;
+  body: string;
+  marginNote: string;
+}
+
 export interface LoveConfig {
   audio: {
-    /** Si colocas un MP3 en public/audio/our-song.mp3, cambia null por 'audio/our-song.mp3' */
+    /** Si colocas un MP3 en public/audio/our-song.mp3, pon 'audio/our-song.mp3' abajo en loveConfig.audio */
     customTrackUrl: string | null;
     customTrackTitle: string;
     customTrackArtist: string;
@@ -73,7 +109,7 @@ export interface LoveConfig {
     eyebrow: string;
     title: string;
     subtitle: string;
-    cta: string;
+    envelopeHint: string;
     soundHint: string;
   };
   hero: {
@@ -85,7 +121,7 @@ export interface LoveConfig {
     floatingNotes: string[];
     heroImage: string;
   };
-  distanceAct: {
+  portraitsAndStory: {
     roman: string;
     eyebrow: string;
     headlineTop: string;
@@ -101,12 +137,23 @@ export interface LoveConfig {
       caption: string;
       note: string;
     };
-    portalTitle: string;
-    portalSubtitle: string;
-    portalImage: string;
-    whispers: string[];
+    verticalBeats: NarrativeBeat[];
+    crescendoImage: string;
+    crescendoCaption: string;
   };
   chapters: ScrapbookChapter[];
+  /**
+   * MÓDULO OPCIONAL PARA PAREJAS MELÓMANAS
+   * Para desactivarlo en otras dedicatorias, solo comenta <VinylMixtapeDedication /> en src/App.tsx
+   */
+  melomanoVinyl: {
+    eyebrow: string;
+    title: string;
+    titleItalic: string;
+    intro: string;
+    sideLabel: string;
+    tracks: VinylTrack[];
+  };
   reunionAct: {
     roman: string;
     eyebrow: string;
@@ -131,12 +178,12 @@ export interface LoveConfig {
     closingLine: string;
     buttonIdle: string;
     buttonTriggered: string;
+    hugWhispers: string[];
     hugMilestones: HugMilestone[];
-    goldenCoupon: {
+    eternalPromise: {
       eyebrow: string;
       title: string;
-      description: string;
-      code: string;
+      message: string;
     };
     footerNote: string;
   };
@@ -151,9 +198,9 @@ export interface LoveConfig {
  */
 export const loveConfig: LoveConfig = {
   audio: {
-    customTrackUrl: null,
-    customTrackTitle: 'Nuestra Canción',
-    customTrackArtist: 'Solo tú y yo',
+    customTrackUrl: 'audio/our-song.mp3',
+    customTrackTitle: 'Your lips, my lips, apocalypse',
+    customTrackArtist: 'Cigarettes After Sex',
     synthTrackTitle: 'Nubes de Algodón (Lo-Fi)',
     synthTrackArtist: 'Cajita Musical para Ti',
   },
@@ -162,8 +209,8 @@ export const loveConfig: LoveConfig = {
     eyebrow: 'entrega directa a tu corazón',
     title: 'Oye, hice algo pensando en ti…',
     subtitle:
-      'Sube un poquito el volumen, ponte cómoda y toca el sello del sobre. Prometo que es 100% cursilería de la buena.',
-    cta: 'Abrir mi sorpresa',
+      'Sube un poquito el volumen, ponte cómoda y toca el sello del sobre para abrir lo que guardé adentro.',
+    envelopeHint: 'toca el sobre para abrirlo',
     soundHint: 'Con música suavecita y soniditos interactivos',
   },
 
@@ -172,7 +219,7 @@ export const loveConfig: LoveConfig = {
     headlineTop: 'Mi lugar favorito',
     headlineAccent: 'siempre eres tú',
     subcopy:
-      'No importa si hoy nos separa una pantalla o un montón de kilómetros: tu risa sigue siendo lo mejor de mi día y contigo hasta platicar de tonterías se siente como estar en casa.',
+      'Quería dejarte un rinconcito hecho con todo mi cariño para recordarte que tu risa me alegra cualquier día, que pensar en ti me calma el mundo entero y que contigo todo se vuelve más bonito.',
     primaryCta: 'Baja despacito conmigo',
     floatingNotes: [
       'me gustas muchísimo',
@@ -183,31 +230,51 @@ export const loveConfig: LoveConfig = {
     heroImage: 'illustrations/hero-couple.jpg',
   },
 
-  distanceAct: {
+  portraitsAndStory: {
     roman: 'I.',
-    eyebrow: 'dos ciudades, el mismo latido',
-    headlineTop: 'Aunque haya kilómetros',
-    headlineAccent: 'en medio de los dos',
+    eyebrow: 'tú, yo y el mismo cielo',
+    headlineTop: 'Dos historias que',
+    headlineAccent: 'siempre se encuentran',
     subcopy:
-      'A veces da coraje no poder abrazarte ahorita mismo, pero luego miro el cielo en la noche y me acuerdo de algo bien bonito: estamos mirando exactamente la misma luna.',
+      'Me encanta pensar que, estemos donde estemos, nuestros días se cruzan en cada risa compartida, en cada conversación bonita y bajo la misma luna.',
     herPortrait: {
       image: 'illustrations/distance-her-window.jpg',
-      caption: 'Tú en tu ventanita',
-      note: '“ojalá estuvieras aquí ahorita…”',
+      caption: 'Tú, mi persona favorita',
+      note: '“esa luz bonita que traes contigo”',
     },
     hisPortrait: {
       image: 'illustrations/distance-his-window.jpg',
-      caption: 'Yo desde la mía',
-      note: '“contando las horas para verte”',
+      caption: 'Yo, pensando en ti',
+      note: '“añorando el día que te conocí”',
     },
-    portalTitle: 'Cada kilómetro se rinde cuando sonríes',
-    portalSubtitle: 'Hasta que las videollamadas se conviertan en abrazos de verdad',
-    portalImage: 'illustrations/future-reunion-hug.jpg',
-    whispers: [
-      'ni la distancia nos gana',
-      'misma luna, mismo cielo',
-      'ya falta menos para vernos',
+    verticalBeats: [
+      {
+        id: 'beat-1',
+        numeral: '01',
+        lead: 'Primero llegas en los detalles chiquitos',
+        accent: 'sin avisar.',
+        body: 'En una canción que suena de la nada, en un cielo color algodón de azúcar o en algo gracioso que muero por contarte.',
+        marginNote: 'todo me recuerda a ti',
+      },
+      {
+        id: 'beat-2',
+        numeral: '02',
+        lead: 'Luego escucho tu voz en llamada',
+        accent: 'y el ruido del mundo baja.',
+        body: 'No importa qué tan pesado haya sido el día: bastan cinco minutos platicando contigo para que vuelva la calma y la sonrisa.',
+        marginNote: 'tu voz = mi paz favorita',
+      },
+      {
+        id: 'beat-3',
+        numeral: '03',
+        lead: 'Y al final, todo me lleva',
+        accent: 'siempre de regreso a ti.',
+        body: 'Porque querer a alguien así no entiende de horarios ni de mapas: incluso a la distancia, contigo me siento en casa.',
+        marginNote: 'siempre tú, siempre nosotros',
+      },
     ],
+    crescendoImage: 'illustrations/future-reunion-hug.jpg',
+    crescendoCaption: 'El lugar donde siempre quiero volver',
   },
 
   chapters: [
@@ -216,8 +283,8 @@ export const loveConfig: LoveConfig = {
       chapterNum: '01',
       label: 'el chispazo',
       title: 'Cuando un mensajito tuyo se volvió mi parte favorita del día',
-      subtitle: 'De "solo vamos a platicar un rato" a sonreírle a la pantalla como tonto.',
-      note: 'Todavía me acuerdo de lo nervioso que me ponía esperando tu respuesta. Compartir música, hablar de puras ocurrencias y sentir que contigo todo fluye tan fácil… ahí supe que ya estaba perdido por ti.',
+      subtitle: 'Desde un simple "papoi" a no querer dejar de hablar nunca.',
+      note: 'Todavía me da risa acordarme de lo nervioso que me ponía esperando tu respuesta. Compartir experiencias, hablar de puras ocurrencias y sentir que contigo todo fluye tan fácil… ahí supe que ya no había vuelta atrás.',
       doodleQuote: 'spoiler: me enamoré rapidísimo',
       image: 'illustrations/chapter-first-spark.jpg',
       accentColor: '#ffd6e8',
@@ -228,10 +295,10 @@ export const loveConfig: LoveConfig = {
       id: 'midnight',
       chapterNum: '02',
       label: 'madrugadas en llamada',
-      title: 'Pláticas eternas y quedarnos cerquita aunque sea en audio',
+      title: 'Pláticas eternas que hacen volar las horas sin darnos cuenta',
       subtitle: 'Hasta el sueño se me quita si eres tú quien me está contando su día.',
-      note: 'Amo nuestras madrugadas contándonos el chisme completo, mandándonos audios largos, diciendo “ya me voy a dormir” tres veces seguidas y sintiendo que tu voz me abraza a través de los audífonos.',
-      doodleQuote: '“ya cuelga tú” *nadie cuelga*',
+      note: 'Amo cuando te quedas mandándome audios contando el chisme completo, audios largos, diciendo tu día a día una infinidad de veces seguidas y sintiendo que tu voz me abraza suavecito.',
+      doodleQuote: '“dulces sueños” *amolcito*',
       image: 'illustrations/chapter-late-night.jpg',
       accentColor: '#e4d5ff',
       tapeColor: 'lavender',
@@ -242,9 +309,9 @@ export const loveConfig: LoveConfig = {
       chapterNum: '03',
       label: 'días nublados',
       title: 'Aunque llueva afuera, contigo siempre sale el solecito',
-      subtitle: 'Eres mi lugar seguro incluso a kilómetros de distancia.',
-      note: 'Me encanta cómo un mensaje tuyo o escuchar tu risa me cambia el ánimo en segundos. Incluso cuando el día viene pesado, saber que te tengo a ti hace que todo valga la pena.',
-      doodleQuote: 'tu voz = calma instantánea',
+      subtitle: 'Eres mi refugio bonito en cualquier momento.',
+      note: 'Me encanta cómo un audio tuyo o escuchar tu risa me cambia el ánimo en segundos. Incluso en los días grises, acordarme de lo bonito que es quererte ilumina todo.',
+      doodleQuote: 'tu risa = calma instantánea',
       image: 'illustrations/chapter-rainy-walk.jpg',
       accentColor: '#d6efff',
       tapeColor: 'sky',
@@ -253,10 +320,10 @@ export const loveConfig: LoveConfig = {
     {
       id: 'rooftop',
       chapterNum: '04',
-      label: 'lo que viene',
-      title: 'Todas las estrellas que vamos a ver sin pantallas en medio',
+      label: 'lo que soñamos',
+      title: 'Todas las estrellas que todavía queremos mirar juntos',
       subtitle: 'Esto apenas empieza y ya es mi historia favorita.',
-      note: 'Cada día que pasa es un día menos para soltar el celular, agarrarte de la mano y no soltarte en horas. Gracias por elegirme y por construir algo tan bonito conmigo.',
+      note: 'Quiero seguir coleccionando atardeceres, risas, lloviznas a media tarde, abrazos eternos y mil planes improvisados contigo. Gracias por elegirme cada día.',
       doodleQuote: 'tú + yo = mejor equipo del universo',
       image: 'illustrations/chapter-stardust-rooftop.jpg',
       accentColor: '#ffe3cc',
@@ -265,14 +332,100 @@ export const loveConfig: LoveConfig = {
     },
   ],
 
+  melomanoVinyl: {
+    eyebrow: 'lado a · edición para ti',
+    title: 'Si fueras un disco,',
+    titleItalic: 'te pondría en bucle toda la vida',
+    intro:
+      'Cuando uno ama la música, su forma más sincera de decir “te amo” es dedicarte las canciones que te describen sin que falte una sola nota. Pon la aguja sobre cualquiera de estas cinco pistas.',
+    sideLabel: 'LADO A · 33 RPM',
+    tracks: [
+      {
+        id: 'track-1',
+        number: '01',
+        moodId: 'clouds',
+        title: 'Those Eyes',
+        artist: 'New West',
+        subtitle: 'Todas las cositas pequeñas que me enamoran de ti',
+        coverImage: 'covers/01-those-eyes.jpg',
+        audioUrl: 'audio/tracks/01-those-eyes.mp3',
+        vinylAccent: '#ff9ec7',
+        lyricsQuote:
+          'Porque todas las cositas que haces son las que me recuerdan por qué me enamoré de ti… y cuando estamos lejos y te extraño, cierro los ojos y todo lo que veo eres tú.',
+        linerNote:
+          'Cada detalle chiquito tuyo se queda guardado en mi cabeza; cerrar los ojos y pensarte siempre termina en esos ojitos tuyos.',
+      },
+      {
+        id: 'track-2',
+        number: '02',
+        moodId: 'sunset',
+        title: 'Last Night on Earth',
+        artist: 'Green Day',
+        subtitle: 'Todo mi amor viajando directo hacia ti',
+        coverImage: 'covers/02-last-night-on-earth.jpg',
+        audioUrl: 'audio/tracks/02-last-night-on-earth.mp3',
+        vinylAccent: '#ffb88c',
+        lyricsQuote:
+          'Eres la luz de la luna de mi vida, cada noche entregándote todo mi amor. Mi corazón que late te pertenece; caminé kilómetros hasta encontrarte, estoy aquí para honrarte. Si pierdo todo en el fuego, te envío todo mi amor.',
+        linerNote:
+          'Si el mundo se acabara esta noche, lo único que me importaría sería asegurarte que todo mi amor ya te pertenece.',
+      },
+      {
+        id: 'track-3',
+        number: '03',
+        moodId: 'midnight',
+        title: "When It's Time",
+        artist: 'Green Day',
+        subtitle: 'Sin ninguna duda: ya descubrí que te amo',
+        coverImage: 'covers/03-when-its-time.jpg',
+        audioUrl: 'audio/tracks/03-when-its-time.mp3',
+        vinylAccent: '#c4a3ff',
+        lyricsQuote:
+          'Así que dime cuándo es el momento de decir “te amo”. Todo lo que quiero es que entiendas que cuando tomo tu mano es porque quiero hacerlo. Todos nacemos en un mundo de dudas, pero ya no tengo ninguna, ya lo descubrí… te amo.',
+        linerNote:
+          'En un mundo lleno de dudas, lo único de lo que estoy completamente seguro cada día es de cuánto te amo.',
+      },
+      {
+        id: 'track-4',
+        number: '04',
+        moodId: 'rain',
+        title: 'Tejano Blue',
+        artist: 'Cigarettes After Sex',
+        subtitle: 'Hacerte parte de mi vida para siempre',
+        coverImage: 'covers/04-tejano-blue.jpg',
+        audioUrl: 'audio/tracks/04-tejano-blue.mp3',
+        vinylAccent: '#8fd3ff',
+        lyricsQuote:
+          'Así que entra en las olas, nada en tu cuero; siempre te haré sentir como si fueras la última. Entra en las olas como si fuera la primera vez; bendito sea tu corazón, hacerte parte de mi vida para siempre.',
+        linerNote:
+          'Quiero que siempre sientas esa misma emoción de la primera vez y hacerte parte de mi vida para siempre.',
+      },
+      {
+        id: 'track-5',
+        number: '05',
+        moodId: 'clouds',
+        title: "I'm In Love With You",
+        artist: 'The 1975',
+        subtitle: 'Sin vueltas, simple y directo al corazón',
+        coverImage: 'covers/05-im-in-love-with-you.jpg',
+        audioUrl: 'audio/tracks/05-im-in-love-with-you.mp3',
+        vinylAccent: '#ffe29e',
+        lyricsQuote:
+          'Puedo resumírtelo: es simple y va así… estoy enamorado de ti, estoy enamorado de ti.',
+        linerNote:
+          'Para resumir toda esta página en una sola frase que nunca me voy a cansar de decirte: estoy perdidamente enamorado de ti.',
+      },
+    ],
+  },
+
   reunionAct: {
     roman: 'III.',
-    eyebrow: 'el día que desaparezca la distancia',
-    title: 'Todo lo que nos espera',
-    titleItalic: 'cuando por fin te abrace',
-    lead: 'Mientras llega ese día, ya tengo guardada una listita oficial de cosas que te debo en persona (y no acepto devoluciones).',
+    eyebrow: 'planes que brillan en nuestra agenda',
+    title: 'Todo lo bonito que',
+    titleItalic: 'nos espera abrazados',
+    lead: 'Ya tengo guardada una listita oficial de cosas que quiero vivir contigo en persona (y no acepto devoluciones).',
     reunionImage: 'illustrations/future-reunion-hug.jpg',
-    reunionCaption: 'Capítulo pendiente: el abrazo que nos debe la vida',
+    reunionCaption: 'Escena favorita: ese abrazo largo donde sobran las palabras',
     picnicImage: 'illustrations/future-dream-picnic.jpg',
     picnicCaption: 'Tarde de picnic, nubes gigantes y cero prisas',
     checklistTitle: 'Toca las que más ganas te den de cumplir conmigo:',
@@ -282,7 +435,7 @@ export const loveConfig: LoveConfig = {
       { id: 'p3', text: 'Salir por cafecito y robarte probaditas de tu postre', emoji: '🍓' },
       { id: 'p4', text: 'Escuchar nuestras canciones compartiendo el mismo par de audífonos', emoji: '🎧' },
       { id: 'p5', text: 'Caminar agarrados de la mano aunque no tengamos destino', emoji: '🌸' },
-      { id: 'p6', text: 'Mirar el atardecer juntos sin tener que colgar la llamada', emoji: '☁️' },
+      { id: 'p6', text: 'Mirar el atardecer juntos hasta que salgan las primeras estrellas', emoji: '☁️' },
     ],
   },
 
@@ -293,7 +446,7 @@ export const loveConfig: LoveConfig = {
       planCode: 'plan pendiente #01',
       image: 'illustrations/polaroid-coffee-date.jpg',
       backMessage:
-        'Promesa en persona: vamos por algo súper rico, platicamos horas sin mirar el reloj y te dejo escoger el postre (aunque te voy a robar una cucharada).',
+        'Promesa oficial: vamos por algo súper rico, platicamos horas sin mirar el reloj y te dejo escoger el postre (aunque te voy a robar una cucharada).',
       backSignature: '— pendiente contigo ✓',
       sticker: '🍓',
       rotation: -5,
@@ -301,11 +454,11 @@ export const loveConfig: LoveConfig = {
     },
     {
       id: 'pol-2',
-      title: 'Promesa de meñique real',
+      title: 'Promesa de meñique',
       planCode: 'plan pendiente #02',
       image: 'illustrations/polaroid-sunset-hands.jpg',
       backMessage:
-        'Cuando tengamos las manos cerquita, sellamos promesa oficial de meñique: siempre cuidarnos, escucharnos y celebrar cada paso juntos.',
+        'Promesa oficial de meñique: siempre cuidarnos, escucharnos, reírnos hasta de lo más tonto y celebrar cada paso juntos.',
       backSignature: '— firmado sin devoluciones ✓',
       sticker: '🤙✨',
       rotation: 4.5,
@@ -317,7 +470,7 @@ export const loveConfig: LoveConfig = {
       planCode: 'plan pendiente #03',
       image: 'illustrations/hero-couple.jpg',
       backMessage:
-        'Cada vez que veo un cielo bonito le tomo foto para mandártela, pero mi sueño es verlo abrazado a ti sin ninguna pantalla de por medio.',
+        'Cada vez que veo un cielo bonito se plasma en mi mente, soñando con quedarnos quietecitos mirando uno igual abrazados.',
       backSignature: '— mi vista favorita eres tú ✓',
       sticker: '☁️💗',
       rotation: -3.2,
@@ -329,7 +482,7 @@ export const loveConfig: LoveConfig = {
       planCode: 'plan pendiente #04',
       image: 'illustrations/chapter-first-spark.jpg',
       backMessage:
-        'Ya tenemos una playlist entera esperando el día en que nos sentemos pegaditos en una banca y nos pongamos un audífono cada quien.',
+        'Contruir una playlist entera esperando el momento de sentarnos pegaditos en una banca con un audífono cada quien.',
       backSignature: '— soundtrack oficial nuestro ✓',
       sticker: '🎧🌸',
       rotation: 3.8,
@@ -353,7 +506,7 @@ export const loveConfig: LoveConfig = {
       planCode: 'plan pendiente #06',
       image: 'illustrations/chapter-stardust-rooftop.jpg',
       backMessage:
-        'Vamos a mirar el cielo de noche recargados el uno en el otro, riéndonos de lo lejos que estuvimos alguna vez y lo cerquita que por fin estamos.',
+        'Vamos a mirar el cielo de noche recargados el uno en el otro, pidiendo deseos y susurrándonos bajo las estrellas.',
       backSignature: '— mi estrella favorita ✓',
       sticker: '🌙⭐',
       rotation: 2.8,
@@ -365,7 +518,7 @@ export const loveConfig: LoveConfig = {
     {
       id: 'r1',
       title: 'Tu risa contagiosa',
-      text: 'En serio debería ser patrimonio de la humanidad. Escucharte reír en llamada o en audio me reinicia la vida en dos segundos.',
+      text: 'En serio debería ser patrimonio de la humanidad. Escucharte reír me reinicia la vida entera en dos segundos.',
       emoji: '🌸',
       xPercent: 14,
       yPercent: 24,
@@ -374,8 +527,8 @@ export const loveConfig: LoveConfig = {
     },
     {
       id: 'r2',
-      title: 'Cómo brillan tus ojitos',
-      text: 'Sobre todo cuando me cuentas emocionada algo que te gustó o te apasiona. Podría quedarme viéndote horas enteras.',
+      title: 'Cómo brillas a diario',
+      text: 'Sobre todo cuando me cuentas emocionada algo que te gustó o te apasiona. Podría quedarme escuchándote horas enteras.',
       emoji: '✨',
       xPercent: 34,
       yPercent: 16,
@@ -384,8 +537,8 @@ export const loveConfig: LoveConfig = {
     },
     {
       id: 'r3',
-      title: 'Tu cariño a prueba de kilómetros',
-      text: 'La forma en la que me haces sentir acompañado, querido y cerquita aunque estemos en lugares distintos vale oro.',
+      title: 'Tu forma tan dulce de querer',
+      text: 'Me haces sentir acompañado, escuchado y cerquita en cada detalle chiquito que tienes conmigo.',
       emoji: '🧸',
       xPercent: 56,
       yPercent: 22,
@@ -395,7 +548,7 @@ export const loveConfig: LoveConfig = {
     {
       id: 'r4',
       title: 'Tu corazón enorme',
-      text: 'Eres tan noble, dulce y atenta con la gente que quieres. Admiro muchísimo la persona tan bonita que eres por dentro.',
+      text: 'Eres tan perfecta, tierna, divertida y atenta. Admiro muchísimo la persona tan bonita que eres por dentro.',
       emoji: '💗',
       xPercent: 79,
       yPercent: 20,
@@ -405,7 +558,7 @@ export const loveConfig: LoveConfig = {
     {
       id: 'r5',
       title: 'Nuestros chistes internos',
-      text: 'Esos stickers, frases raras y bromas que nadie más entendería pero que a nosotros nos matan de risa.',
+      text: 'Esos stickers, frases raras y bromas que son tan absurdos, pero que a nosotros nos encanta compartir.',
       emoji: '🫧',
       xPercent: 22,
       yPercent: 55,
@@ -415,7 +568,7 @@ export const loveConfig: LoveConfig = {
     {
       id: 'r6',
       title: 'Tus mensajitos random',
-      text: 'Cuando me mandas foto de tu día, me cuentas qué comiste o solo pones “te extraño”. Mi pantalla favorita siempre eres tú.',
+      text: 'Cuando me cuentas qué comiste, me mandas una fotito o solo pones “te amo”. Siempre me sacas una sonrisa boba.',
       emoji: '💌',
       xPercent: 45,
       yPercent: 48,
@@ -461,27 +614,29 @@ export const loveConfig: LoveConfig = {
       moodNote: 'para esos ratitos de falta de abrazos',
       envelopeTint: '#ffd6e8',
       sealColor: '#e55c95',
+      sealVariant: 'paper-plane',
       salutation: 'Hey, mi amor 💗',
       body: [
         'Si abriste este sobre es porque ahorita nos faltan unos cuantos abrazos. Primero que nada: te prometo que yo también te estoy pensando (seguro mucho más de lo que te imaginas).',
-        'Cierra los ojitos un segundo e imagina que te doy un beso en la frente y te aprieto súper fuerte. Mándame un mensaje ahorita diciendo “cupón de abrazo” y cuando nos veamos te lo pago con intereses.',
+        'Cierra los ojitos un segundo e imagina que te doy un beso en la frente y te aprieto súper fuerte. <3',
       ],
-      postscript: 'P.D.: Cada segundo que pasa nos acerca un poquito más.',
+      postscript: 'P.D.: Siempre estoy a un latido de distancia de ti.',
       vibeEmoji: '🫂',
     },
     {
-      id: 'hate-distance',
-      label: 'Ábreme cuando odies la distancia',
-      moodNote: 'cuando los kilómetros se sientan pesados',
+      id: 'feel-close',
+      label: 'Ábreme cuando quieras sentirme cerca',
+      moodNote: 'brújula directa hacia mi corazón',
       envelopeTint: '#d7f7ea',
       sealColor: '#4da885',
-      salutation: 'Oye, escúchame bien 🌿💌',
+      sealVariant: 'celestial-compass',
+      salutation: 'Oye, aquí estoy contigo 🌿',
       body: [
-        'Sé que hay días en los que la distancia desespera y solo quisieras teletransportarte aquí (créeme, yo también lo deseo a diario). Pero quiero que recuerdes algo: si duele no tenernos cerca es justo porque lo que sentimos es súper real.',
-        'La distancia es temporal; lo bonito que estamos construyendo no. Vale totalmente la pena esperar por alguien como tú.',
+        'Hay momentos en los que uno solo quiere acurrucarse y no pensar en nada más. Quiero que sepas que aunque no esté justo a tu lado en este segundo, todo mi cariño está envolviéndote.',
+        'Con esta musiquita suavecita, respira despacio y recuerda que eres lo más bonito que tengo en la vida.',
       ],
-      postscript: 'P.D.: Cuando te abrace, no te pienso soltar fácil.',
-      vibeEmoji: '✈️💗',
+      postscript: 'P.D.: Mi lugar seguro siempre tiene tu nombre.',
+      vibeEmoji: '🧭✨',
     },
     {
       id: 'bad-day',
@@ -489,13 +644,14 @@ export const loveConfig: LoveConfig = {
       moodNote: 'curita instantánea para el corazón',
       envelopeTint: '#e4d5ff',
       sealColor: '#8d6ce8',
+      sealVariant: 'cozy-tea',
       salutation: 'Mi niña valiente 🌷',
       body: [
         'Respira hondo conmigo: inhala… exhala… Ya pasó lo más pesado y no tienes que cargar con todo tú sola. Está súper bien sentirse cansada o bajoneada a veces.',
-        'Quiero recordarte que eres muchísimo más fuerte y capaz de lo que crees, que estoy súper orgulloso de ti y que aquí tienes un refugio seguro para desahogarte o desconectarte conmigo.',
+        'Quiero recordarte que eres muchísimo más fuerte y capaz de lo que crees, que estoy súper orgulloso de ti y que aquí tienes un refugio seguro para desahogarte conmigo.',
       ],
-      postscript: 'P.D.: Hoy mereces tu comida favorita y cero presiones.',
-      vibeEmoji: '🩹✨',
+      postscript: 'P.D.: Mereces el mundo entero y cero presiones.',
+      vibeEmoji: '🍵✨',
     },
     {
       id: 'cant-sleep',
@@ -503,27 +659,29 @@ export const loveConfig: LoveConfig = {
       moodNote: 'modo 2:00 a.m. bajo la luna',
       envelopeTint: '#d6efff',
       sealColor: '#5c9de5',
+      sealVariant: 'dream-moon',
       salutation: 'Hola, personita nocturna 🌙',
       body: [
-        'Si tu cabecita anda dando mil vueltas a esta hora, deja que yo me quede con tus pendientes un ratito. Pon la musiquita de esta página bajito, tápate rico con tu cobija y respira lento.',
-        'Piensa en nuestro próximo reencuentro, en el sonido de nuestras risas y en lo bonito que se siente cuando estamos tranquilos. Nos vemos en los sueños, ¿va?',
+        'Si tu cabecita anda dando mil vueltas a esta hora, deja que yo me quede con tus pendientes un ratito. Pon la musiquita de esta página bajito, tápate con tu cobija y respira lento.',
+        'Piensa en nosotros, en nuestro próximo abrazo y en lo bonito que se siente cuando estamos tranquilos. Nos vemos en los sueños, ¿va?',
       ],
-      postscript: 'P.D.: Si sigues despierta, escríbeme… capaz yo también sigo pensando en ti.',
+      postscript: 'P.D.: Si sigues despierta, escríbeme… ten por seguro que yo sigo pensando en ti.',
       vibeEmoji: '☁️⭐',
     },
     {
       id: 'before-call',
       label: 'Ábreme antes de nuestra llamada',
-      moodNote: 'recordatorio rápido de cita virtual',
+      moodNote: 'recordatorio rápido de nuestra cita',
       envelopeTint: '#fff3c7',
       sealColor: '#d99a32',
-      salutation: '¡Cita en camino! 📞🎀',
+      sealVariant: 'melody-headphones',
+      salutation: '¡Tu voz en mil poemas! 🎧',
       body: [
-        'Solo pasaba a avisarte que llevo rato esperando escuchar tu voz. No importa si estás en pijama, despeinada o cansada: para mí te ves y te escuchas hermosa siempre.',
-        'Prepara algo rico para tomar, cuéntame hasta el último detalle de tu día y déjame consentirte aunque sea a través de la pantalla.',
+        'Solo pasaba a avisarte que llevo rato esperando escuchar tu voz. No importa si estás somnolienta, frustrada o cansada: para mí siempre te ves y te escuchas hermosa.',
+        'Prepara algo rico para tomar, cuéntame hasta el último detalle de tu día y déjame consentirte un buen rato.',
       ],
       postscript: 'P.D.: Ya tengo la sonrisa lista para cuando contestes.',
-      vibeEmoji: '🎧💘',
+      vibeEmoji: '🎶💘',
     },
     {
       id: 'smile',
@@ -531,13 +689,14 @@ export const loveConfig: LoveConfig = {
       moodNote: 'aviso urgente de cursilería',
       envelopeTint: '#ffe3cc',
       sealColor: '#eb7d5b',
-      salutation: 'Alerta importante 🚨💘',
+      sealVariant: 'sakura-butterfly',
+      salutation: 'Alerta importante 🦋',
       body: [
         'Aviso oficial del universo para confirmarte que: 1) Estás guapísima hoy (y todos los días), 2) Me encantas de pies a cabeza, y 3) No tienes idea de lo feliz que haces mi vida solo existiendo en ella.',
         'Gracias por cada detalle, cada audio tierno y cada sonrisa que me regalas. Me sacaste la lotería contigo.',
       ],
       postscript: 'P.D.: Listo, ya te saqué una sonrisa. Misión cumplida.',
-      vibeEmoji: '🍓🎀',
+      vibeEmoji: '🌸🎀',
     },
   ],
 
@@ -547,51 +706,58 @@ export const loveConfig: LoveConfig = {
     title: 'Gracias por hacer mi mundo tan bonito',
     paragraphs: [
       'A veces me quedo pensando en cómo serían mis días si no hubieras aparecido, y la verdad es que todo sería muchísimo más gris y aburrido. Llegaste con tu luz, tu dulzura y tu forma tan bonita de querer, y pintaste mi mundo de colores pastel.',
-      'Sé que estar lejos a veces cuesta, y que un botón en una página web nunca va a reemplazar abrazarte de verdad… pero quería que tuvieras un rinconcito tuyo al que pudieras entrar siempre que me extrañes y sentir cuánto te quiero.',
+      'Quería que tuvieras un rinconcito tuyo al que pudieras entrar siempre que quieras sonreír, escuchar una melodía suavecita y sentir exactamente cuánto te quiero.',
       'Quiero seguir cuidando lo que tenemos, acompañándote en tus días buenos y en los nublados, cumpliendo cada plan pendiente contigo y recordándote siempre que eres mi persona favorita en todo el universo.',
     ],
     closingLine: 'Con todo mi corazón (y un poquito más),',
     buttonIdle: 'Toca aquí para mandarte un abrazo virtual 💌',
     buttonTriggered: '¡Otro abrazo fuerte! (Sigue tocando ✨)',
+    hugWhispers: [
+      'te abrazo fuerte',
+      'besito en la frente',
+      'aquí estoy contigo',
+      'te amo muchísimo',
+      'mi niña bonita',
+      'siempre cerquita',
+    ],
     hugMilestones: [
       {
         threshold: 1,
-        badge: 'Primer apapacho enviado 💗',
-        message: 'Primer abrazo entregado directo a tu pantalla (con besito en la frente incluido).',
+        badge: 'Primer apapacho enviado',
+        message: 'Primer abrazo entregado directo a tu corazón (con besito en la frente incluido).',
         extraBurst: 75,
       },
       {
         threshold: 3,
-        badge: 'Combo ternura x3 😳🌸',
-        message: 'Ok, ya me pusiste todo rojo… pero no te detengas, aquí sobran abrazos para ti.',
+        badge: 'Latido en sincronía',
+        message: 'Tres abrazos seguidos… ya me pusiste todo rojo, pero aquí sobra cariño para ti.',
         extraBurst: 95,
       },
       {
         threshold: 5,
-        badge: 'Modo Apapacho Activado 🧸✨',
-        message: '¡5 abrazos! Oficialmente tu nivel de cariño rompió el medidor pastel.',
+        badge: 'Modo Apapacho Infinito',
+        message: '¡5 abrazos! Oficialmente llenaste esta carta entera de tu luz.',
         extraBurst: 120,
       },
       {
         threshold: 10,
-        badge: '¡Secreto Desbloqueado! 🎟️💘',
-        message: '¡Llegaste a 10 abrazos! Desbloqueaste tu Cupón Dorado Oficial de reencuentro.',
+        badge: 'Promesa del Corazón',
+        message: 'Diez abrazos guardados… desbloqueaste la notita secreta que dejé para ti aquí abajo.',
         extraBurst: 160,
       },
       {
         threshold: 20,
-        badge: 'Récord Mundial de Amor a Distancia 🏆🌙',
-        message: '20+ abrazos… ya confirmamos científicamente que somos la pareja más cursi y bonita.',
+        badge: 'Amor sin límites',
+        message: '20+ abrazos… ya quedó clarísimo que no existe distancia capaz de enfriar lo nuestro.',
         extraBurst: 180,
       },
     ],
-    goldenCoupon: {
-      eyebrow: '✦ cupón dorado desbloqueado ✦',
-      title: 'Vale por un Abrazo Interminable en Persona',
-      description:
-        'Canjeable en nuestro próximo reencuentro por un abrazo súper apretado de mínimo 5 minutos, beso en la frente y tu postre favorito sin fecha de caducidad.',
-      code: 'LOVE-∞-SIEMPRE',
+    eternalPromise: {
+      eyebrow: '✦ susurro desbloqueado con tus abrazos ✦',
+      title: 'Cada abrazo aquí es una promesa real',
+      message:
+        'Aunque hoy estos abrazos viajen en forma de pétalos y música, cada uno guarda exactamente las mismas ganas de quedarme contigo, cuidarte bonito y elegirte todos los días.',
     },
-    footerNote: 'Hecho desde cero con mucho cariño, música suavecita y cero ganas de soltarte.',
+    footerNote: 'Hecho con mucho amor, melomanía y ganas de nunca soltarte.',
   },
 };

@@ -2,31 +2,29 @@ import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { motion, AnimatePresence } from 'motion/react';
-import { Check, Copy, Heart, Link2, Sparkles, Ticket, X } from 'lucide-react';
+import { Heart } from 'lucide-react';
 import { loveConfig } from '../../data/loveConfig';
-import { buildDedicationUrl } from '../../core/personalize';
 import { WashiTape } from '../ui/WashiTape';
 import { Sticker } from '../ui/Sticker';
 import { useSound } from '../../hooks/useSound';
 
 gsap.registerPlugin(ScrollTrigger);
 
-/** Computes today's real lunar phase so ANY couple anywhere on Earth shares the exact same sky */
-function getCurrentMoonPhase(): { emoji: string; label: string } {
+function getCurrentMoonPhase(): { label: string; waxing: boolean } {
   const synodicMonth = 29.53058867;
   const knownNewMoon = Date.UTC(2000, 0, 6, 18, 14, 0);
   const daysSince = (Date.now() - knownNewMoon) / 86400000;
   const phase = ((daysSince % synodicMonth) + synodicMonth) % synodicMonth;
   const ratio = phase / synodicMonth;
 
-  if (ratio < 0.06 || ratio >= 0.94) return { emoji: '🌑', label: 'Luna Nueva' };
-  if (ratio < 0.22) return { emoji: '🌒', label: 'Creciente Iluminada' };
-  if (ratio < 0.28) return { emoji: '🌓', label: 'Cuarto Creciente' };
-  if (ratio < 0.46) return { emoji: '🌔', label: 'Gibosa Creciente' };
-  if (ratio < 0.54) return { emoji: '🌕', label: 'Luna Llena' };
-  if (ratio < 0.72) return { emoji: '🌖', label: 'Gibosa Menguante' };
-  if (ratio < 0.78) return { emoji: '🌗', label: 'Cuarto Menguante' };
-  return { emoji: '🌘', label: 'Luna Menguante' };
+  if (ratio < 0.06 || ratio >= 0.94) return { label: 'Luna Nueva', waxing: true };
+  if (ratio < 0.22) return { label: 'Creciente Iluminada', waxing: true };
+  if (ratio < 0.28) return { label: 'Cuarto Creciente', waxing: true };
+  if (ratio < 0.46) return { label: 'Gibosa Creciente', waxing: true };
+  if (ratio < 0.54) return { label: 'Luna Llena', waxing: true };
+  if (ratio < 0.72) return { label: 'Gibosa Menguante', waxing: false };
+  if (ratio < 0.78) return { label: 'Cuarto Menguante', waxing: false };
+  return { label: 'Luna Menguante', waxing: false };
 }
 
 interface BurstParticle {
@@ -40,6 +38,12 @@ interface BurstParticle {
   vr: number;
   alpha: number;
   kind: 'heart' | 'petal' | 'star';
+}
+
+interface FloatingWhisper {
+  id: number;
+  text: string;
+  offsetX: number;
 }
 
 const BURST_COLORS = ['#ff8ec0', '#ffd6e8', '#c6a7ff', '#ffe29e', '#98d5ff', '#ffb899'];
@@ -59,18 +63,13 @@ export function FinaleLoveLetter({
   const burstCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const particlesRef = useRef<BurstParticle[]>([]);
 
-  // Universal live long-distance heartbeats since she opened this page (~72 bpm)
   const [heartbeats, setHeartbeats] = useState(1);
   const [moon] = useState(() => getCurrentMoonPhase());
   const [hugCount, setHugCount] = useState(0);
+  const [pulseWaveId, setPulseWaveId] = useState(0);
+  const [whispers, setWhispers] = useState<FloatingWhisper[]>([]);
 
-  // Subtle GitHub Pages link personalizer modal
-  const [showShareModal, setShowShareModal] = useState(false);
-  const [customPara, setCustomPara] = useState('');
-  const [customDe, setCustomDe] = useState('');
-  const [copied, setCopied] = useState(false);
-
-  const { playFinaleHarp, playSparkleChime, playSoftPop } = useSound();
+  const { playFinaleHarp, playSparkleChime } = useSound();
 
   useEffect(() => {
     const id = window.setInterval(() => {
@@ -101,7 +100,7 @@ export function FinaleLoveLetter({
     return () => ctx.revert();
   }, [reducedMotion]);
 
-  // Celebration overlay canvas loop
+  // Pixel-exact HiDPI Celebration Overlay Canvas
   useEffect(() => {
     const canvas = burstCanvasRef.current;
     if (!canvas) return;
@@ -110,8 +109,12 @@ export function FinaleLoveLetter({
 
     const resize = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = window.innerWidth * dpr;
-      canvas.height = window.innerHeight * dpr;
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      canvas.style.width = `${w}px`;
+      canvas.style.height = `${h}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
     resize();
@@ -185,11 +188,22 @@ export function FinaleLoveLetter({
     (m) => hugCount < m.threshold
   );
 
-  const goldenCouponUnlocked = hugCount >= 10;
+  const promiseUnlocked = hugCount >= 10;
 
   const triggerCelebration = () => {
     const nextCount = hugCount + 1;
     setHugCount(nextCount);
+    setPulseWaveId((id) => id + 1);
+
+    // Spawn a floating whisper rising gently from the hug button
+    const pool = loveConfig.finale.hugWhispers;
+    const whisperText = pool[(nextCount - 1) % pool.length];
+    const whisperId = Date.now() + nextCount;
+    const offsetX = Math.round((Math.random() - 0.5) * 140);
+    setWhispers((prev) => [...prev.slice(-4), { id: whisperId, text: whisperText, offsetX }]);
+    window.setTimeout(() => {
+      setWhispers((prev) => prev.filter((w) => w.id !== whisperId));
+    }, 1700);
 
     const hitMilestone = loveConfig.finale.hugMilestones.find(
       (m) => m.threshold === nextCount
@@ -231,22 +245,6 @@ export function FinaleLoveLetter({
     }
   };
 
-  const generatedUrl =
-    typeof window !== 'undefined'
-      ? buildDedicationUrl(customPara, customDe)
-      : '';
-
-  const copyShareUrl = async () => {
-    playSoftPop();
-    try {
-      await navigator.clipboard.writeText(generatedUrl);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2200);
-    } catch {
-      // Fallback selection handled via readOnly input
-    }
-  };
-
   return (
     <section
       ref={sectionRef}
@@ -257,45 +255,113 @@ export function FinaleLoveLetter({
       <canvas
         ref={burstCanvasRef}
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-50"
+        className="pointer-events-none fixed inset-0 z-50 h-full w-full"
       />
 
       <div className="mx-auto max-w-4xl">
-        {/* Universal Long-Distance Live Sync Strip (Works for ANY couple on GitHub Pages!) */}
-        <div className="mb-12 flex flex-col items-center text-center">
-          <p className="font-hand text-2xl font-bold text-[#d84b86] sm:text-3xl">
-            ✦ conectados bajo el mismo cielo ahora mismo ✦
-          </p>
+        {/* Sculpted Panoramic Astronomical & Heartbeat Keepsake Medallion */}
+        <div className="relative mb-14 overflow-hidden rounded-[2.5rem] border-[3px] border-white/95 bg-gradient-to-br from-[#2d1e47] via-[#472b66] to-[#74447e] px-6 py-8 text-white shadow-[0_32px_70px_-24px_rgba(68,42,102,0.58)] sm:px-10 sm:py-9">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-3 rounded-[1.85rem] border border-[#ffd8ec]/25"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-12 -left-10 h-44 w-44 rounded-full bg-[#ff9ec7]/28 blur-3xl"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-10 -bottom-12 h-48 w-48 rounded-full bg-[#a8dcff]/22 blur-3xl"
+          />
 
-          <div className="mt-5 grid w-full max-w-2xl grid-cols-1 gap-3.5 sm:grid-cols-3 sm:gap-4">
-            <div className="glass-pastel flex flex-col items-center justify-center rounded-3xl px-4 py-4">
-              <span className="text-2xl">{moon.emoji}</span>
-              <span className="font-display mt-1 text-lg font-bold text-[#3a223d]">
-                {moon.label}
-              </span>
-              <span className="font-hand text-lg font-semibold text-[#8d5cd6]">
-                la misma que ves hoy
-              </span>
+          <div className="relative z-10 flex flex-col items-center gap-7 md:flex-row md:justify-between md:gap-6">
+            {/* Left: Starry Moon Porthole */}
+            <div className="flex items-center gap-4">
+              <div className="relative flex h-16 w-16 shrink-0 items-center justify-center rounded-full border border-[#ffe6ba]/45 bg-[#201334]/75 shadow-[inset_0_0_20px_rgba(255,214,232,0.22)]">
+                <svg viewBox="0 0 56 56" className="h-12 w-12" fill="none">
+                  <circle cx="14" cy="14" r="1.2" fill="#ffffff" opacity="0.85" />
+                  <circle cx="43" cy="18" r="1" fill="#ffd6e8" opacity="0.9" />
+                  <circle cx="40" cy="41" r="1.2" fill="#ffe7a8" opacity="0.85" />
+                  <path
+                    d={
+                      moon.waxing
+                        ? 'M31 12 C20 13 13 21 14 31 C15 41 24 46 34 43 C38 42 41 39 43 36 C35 38 27 33 26 24 C25 19 27 14 31 12 Z'
+                        : 'M25 12 C36 13 43 21 42 31 C41 41 32 46 22 43 C18 42 15 39 13 36 C21 38 29 33 30 24 C31 19 29 14 25 12 Z'
+                    }
+                    fill="#ffebb8"
+                  />
+                </svg>
+              </div>
+              <div className="text-left">
+                <span className="font-hand text-xl font-bold text-[#ffd6e8]">
+                  bajo el mismo cielo
+                </span>
+                <p className="font-display text-xl font-bold text-white">
+                  {moon.label}
+                </p>
+                <p className="text-xs text-[#e9d7f5]/80">
+                  la misma luna que nos mira hoy
+                </p>
+              </div>
             </div>
 
-            <div className="glass-pastel flex flex-col items-center justify-center rounded-3xl px-4 py-4">
-              <Heart className="animate-heartbeat h-6 w-6 fill-[#ff7eb6] text-[#d84b86]" />
-              <span className="font-display mt-1 text-2xl font-bold tabular-nums text-[#3a223d]">
-                {heartbeats}
-              </span>
-              <span className="font-hand text-lg font-semibold text-[#d84b86]">
-                latidos pensando en ti
-              </span>
+            {/* Center: Animated Live Heartbeat ECG Wave */}
+            <div className="flex flex-1 flex-col items-center px-2">
+              <svg
+                viewBox="0 0 220 44"
+                className="h-10 w-48 sm:w-56"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M2 24 H66 L76 24 L84 8 L94 38 L104 14 L112 29 L119 24 H218"
+                  stroke="#ffb2d6"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  opacity="0.45"
+                />
+                <motion.path
+                  d="M2 24 H66 L76 24 L84 8 L94 38 L104 14 L112 29 L119 24 H218"
+                  stroke="#ffe6f2"
+                  strokeWidth="2.4"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  initial={{ pathLength: 0, opacity: 0.4 }}
+                  animate={{ pathLength: [0, 1, 1], opacity: [0.2, 1, 0.25] }}
+                  transition={{
+                    duration: 1.66,
+                    repeat: Infinity,
+                    ease: 'easeInOut',
+                  }}
+                />
+              </svg>
+              <div className="mt-1 flex items-baseline gap-2">
+                <span className="font-display text-2xl font-bold tabular-nums text-[#ffe5b4]">
+                  {heartbeats}
+                </span>
+                <span className="font-hand text-xl font-bold text-[#ffd6e8]">
+                  latidos pensando en ti
+                </span>
+              </div>
             </div>
 
-            <div className="glass-pastel flex flex-col items-center justify-center rounded-3xl px-4 py-4">
-              <span className="text-2xl">💌</span>
-              <span className="font-display mt-1 text-2xl font-bold text-[#3a223d]">
-                0 km
-              </span>
-              <span className="font-hand text-lg font-semibold text-[#64456c]">
-                de corazón a corazón
-              </span>
+            {/* Right: Vintage Celestial Compass Seal */}
+            <div className="flex items-center gap-3 md:flex-col md:items-end md:gap-1">
+              <div className="flex h-11 w-11 items-center justify-center rounded-full border border-[#ffd8ec]/40 bg-white/10">
+                <svg viewBox="0 0 32 32" className="h-6 w-6 text-[#ffe3b0]" fill="none" stroke="currentColor" strokeWidth="1.6">
+                  <circle cx="16" cy="16" r="11" strokeDasharray="2 2.5" opacity="0.7" />
+                  <path d="M16 5L18.5 13.5L27 16L18.5 18.5L16 27L13.5 18.5L5 16L13.5 13.5Z" fill="currentColor" fillOpacity="0.25" />
+                </svg>
+              </div>
+              <div className="text-left md:text-right">
+                <p className="font-display text-lg font-bold text-white">
+                  siempre cerca
+                </p>
+                <p className="font-hand text-lg font-semibold text-[#e6cfff]">
+                  de corazón a corazón
+                </p>
+              </div>
             </div>
           </div>
         </div>
@@ -360,24 +426,58 @@ export function FinaleLoveLetter({
             </p>
           </div>
 
-          {/* Interactive Virtual Hug Button + Tiered Secret Milestones */}
-          <div className="mt-10 flex flex-col items-center text-center">
-            <motion.button
-              type="button"
-              onClick={triggerCelebration}
-              whileHover={{ scale: 1.05, y: -3 }}
-              whileTap={{ scale: 0.93 }}
-              className="inline-flex cursor-pointer items-center gap-3 rounded-full border-2 border-white bg-gradient-to-r from-[#ff7eb6] via-[#c782f7] to-[#ff9c87] px-7 py-4 text-sm font-bold text-white shadow-[0_20px_42px_-12px_rgba(216,75,134,0.65)] transition hover:brightness-105 sm:px-8 sm:text-base"
+          {/* Interactive Virtual Hug Ritual (with floating whispers & glowing heartbeat aura — zero coupons) */}
+          <div className="relative mt-11 flex flex-col items-center text-center">
+            {/* Floating heart-whispers rising softly on every tap */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -top-12 inset-x-0 flex justify-center overflow-visible"
             >
-              <Heart className="h-5 w-5 shrink-0 fill-white" />
-              <span>
-                {hugCount > 0
-                  ? loveConfig.finale.buttonTriggered
-                  : loveConfig.finale.buttonIdle}
-              </span>
-            </motion.button>
+              <AnimatePresence>
+                {whispers.map((w) => (
+                  <motion.span
+                    key={w.id}
+                    initial={{ opacity: 0, y: 18, x: w.offsetX, scale: 0.85 }}
+                    animate={{ opacity: [0, 1, 0], y: -56, x: w.offsetX, scale: 1.04 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 1.65, ease: 'easeOut' }}
+                    className="absolute font-hand text-2xl font-bold whitespace-nowrap text-[#d84b86] drop-shadow-xs"
+                  >
+                    ✦ {w.text}
+                  </motion.span>
+                ))}
+              </AnimatePresence>
+            </div>
 
-            {/* Live Hug Counter & Milestone Progress */}
+            {/* Radiating heartbeat aura ring + Main Hug Button */}
+            <div className="relative inline-flex items-center justify-center">
+              {pulseWaveId > 0 && (
+                <motion.span
+                  key={pulseWaveId}
+                  initial={{ scale: 0.9, opacity: 0.7 }}
+                  animate={{ scale: 1.55, opacity: 0 }}
+                  transition={{ duration: 0.95, ease: 'easeOut' }}
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 rounded-full border-2 border-[#ff9ec7]"
+                />
+              )}
+
+              <motion.button
+                type="button"
+                onClick={triggerCelebration}
+                whileHover={{ scale: 1.05, y: -3 }}
+                whileTap={{ scale: 0.93 }}
+                className="relative z-10 inline-flex cursor-pointer items-center gap-3 rounded-full border-2 border-white bg-gradient-to-r from-[#ff7eb6] via-[#c782f7] to-[#ff9c87] px-7 py-4 text-sm font-bold text-white shadow-[0_20px_42px_-12px_rgba(216,75,134,0.65)] transition hover:brightness-105 sm:px-8 sm:text-base"
+              >
+                <Heart className="h-5 w-5 shrink-0 fill-white" />
+                <span>
+                  {hugCount > 0
+                    ? loveConfig.finale.buttonTriggered
+                    : loveConfig.finale.buttonIdle}
+                </span>
+              </motion.button>
+            </div>
+
             {hugCount > 0 && (
               <motion.div
                 key={currentMilestone?.badge ?? hugCount}
@@ -386,13 +486,13 @@ export function FinaleLoveLetter({
                 className="mt-5 w-full max-w-md rounded-3xl border border-[#f2d6ea] bg-white/85 p-4 text-center shadow-xs"
               >
                 <p className="font-hand text-2xl font-bold text-[#d84b86]">
-                  Abrazos enviados: {hugCount} 🫂
+                  Abrazos virtuales guardados: {hugCount}
                 </p>
 
                 {currentMilestone && (
                   <>
                     <p className="mt-1 text-xs font-extrabold tracking-wide text-[#8d5cd6] uppercase">
-                      {currentMilestone.badge}
+                      ✦ {currentMilestone.badge} ✦
                     </p>
                     <p className="mt-1.5 text-sm font-medium text-[#5c3b63]">
                       {currentMilestone.message}
@@ -402,7 +502,7 @@ export function FinaleLoveLetter({
 
                 {nextMilestone && (
                   <p className="mt-2.5 text-[11px] font-semibold text-[#916d9c]">
-                    ✨ Siguiente sorpresa en {nextMilestone.threshold - hugCount}{' '}
+                    Siguiente susurro en {nextMilestone.threshold - hugCount}{' '}
                     {nextMilestone.threshold - hugCount === 1
                       ? 'abrazo más'
                       : 'abrazos más'}{' '}
@@ -412,46 +512,34 @@ export function FinaleLoveLetter({
               </motion.div>
             )}
 
-            {/* 10-HUG EASTER EGG: Unlockable Golden Reunion Coupon */}
+            {/* 10-HUG POETIC REVEAL (deeply tender, non-materialistic) */}
             <AnimatePresence>
-              {goldenCouponUnlocked && (
+              {promiseUnlocked && (
                 <motion.div
-                  initial={{ opacity: 0, y: 24, scale: 0.9, rotate: -2 }}
-                  animate={{ opacity: 1, y: 0, scale: 1, rotate: -0.8 }}
-                  transition={{ type: 'spring', stiffness: 220, damping: 18 }}
-                  className="golden-ticket mt-7 w-full max-w-lg rounded-3xl p-6 text-center"
+                  initial={{ opacity: 0, y: 20, scale: 0.95 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  transition={{ type: 'spring', stiffness: 210, damping: 20 }}
+                  className="mt-7 w-full max-w-lg rounded-[2rem] border-2 border-[#f4cde3] bg-gradient-to-br from-[#fff5fa] via-[#f7ecff] to-[#fff9eb] p-6 text-center shadow-[0_22px_50px_-20px_rgba(216,75,134,0.38)]"
                 >
-                  <div className="flex items-center justify-center gap-2 text-[#d84b86]">
-                    <Ticket className="h-4 w-4" />
-                    <span className="font-hand text-xl font-bold">
-                      {loveConfig.finale.goldenCoupon.eyebrow}
-                    </span>
-                    <Ticket className="h-4 w-4" />
-                  </div>
-
-                  <h3 className="font-display mt-2 text-2xl font-bold text-[#3a223d]">
-                    {loveConfig.finale.goldenCoupon.title}
-                  </h3>
-
-                  <p className="mt-2 text-sm leading-relaxed font-medium text-[#5a3b61]">
-                    {loveConfig.finale.goldenCoupon.description}
+                  <p className="font-hand text-xl font-bold text-[#d84b86]">
+                    {loveConfig.finale.eternalPromise.eyebrow}
                   </p>
-
-                  <div className="mt-4 flex flex-wrap items-center justify-center gap-3 border-t border-dashed border-[#e29bc0] pt-3">
-                    <span className="font-hand text-xl font-bold text-[#8d5cd6]">
-                      A nombre de: {recipientName}
-                    </span>
-                    <span className="rounded-lg bg-white/85 px-3 py-1 font-mono text-xs font-bold tracking-widest text-[#d84b86]">
-                      {loveConfig.finale.goldenCoupon.code}
-                    </span>
-                  </div>
+                  <h3 className="font-display mt-1.5 text-2xl font-bold text-[#3a223d]">
+                    {loveConfig.finale.eternalPromise.title}
+                  </h3>
+                  <p className="mt-2.5 text-sm leading-relaxed font-medium text-[#5a3b61]">
+                    {loveConfig.finale.eternalPromise.message}
+                  </p>
+                  <p className="font-hand mt-3 text-xl font-bold text-[#8d5cd6]">
+                    — solo para {recipientName}
+                  </p>
                 </motion.div>
               )}
             </AnimatePresence>
           </div>
         </div>
 
-        {/* Sweet Closing Footer + Discreet Public Link Personalizer */}
+        {/* Pure Intimate Closing Footer (zero commercial/link-generator clutter) */}
         <footer className="mt-14 text-center">
           <p className="font-hand text-2xl font-bold text-[#5c3b63]">
             {loveConfig.finale.footerNote}
@@ -459,133 +547,8 @@ export function FinaleLoveLetter({
           <p className="mt-2 text-xs font-semibold text-[#8a6a94]">
             Hecho solo para {recipientName} ✦
           </p>
-
-          <button
-            type="button"
-            onClick={() => {
-              playSoftPop();
-              setShowShareModal(true);
-            }}
-            className="mt-6 inline-flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-[#9977a3] underline decoration-dotted underline-offset-4 transition hover:text-[#d84b86]"
-          >
-            <Link2 className="h-3.5 w-3.5" />
-            <span>¿Quieres dedicar esta página con su nombre? Crea tu enlace</span>
-          </button>
         </footer>
       </div>
-
-      {/* Shareable Personalized Link Modal (100% static GitHub Pages compatible) */}
-      <AnimatePresence>
-        {showShareModal && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setShowShareModal(false)}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-[#2f1a36]/50 p-4 backdrop-blur-md"
-          >
-            <motion.div
-              initial={{ opacity: 0, scale: 0.92, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.94, y: 14 }}
-              onClick={(e) => e.stopPropagation()}
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="personalize-modal-title"
-              className="glass-pastel relative w-full max-w-md rounded-[2rem] bg-white/95 p-6 text-left shadow-2xl sm:p-8"
-            >
-              <button
-                type="button"
-                onClick={() => setShowShareModal(false)}
-                aria-label="Cerrar"
-                className="absolute top-4 right-4 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-[#fff3f8] text-[#5c3b63] hover:bg-[#ffd6e8]"
-              >
-                <X className="h-4 w-4" />
-              </button>
-
-              <div className="flex items-center gap-2 text-[#d84b86]">
-                <Sparkles className="h-4 w-4" />
-                <span className="font-hand text-xl font-bold">
-                  personaliza tu dedicatoria
-                </span>
-              </div>
-
-              <h3
-                id="personalize-modal-title"
-                className="font-display mt-1 text-2xl font-bold text-[#3a223d]"
-              >
-                Crea un enlace con sus nombres
-              </h3>
-
-              <p className="mt-2 text-xs leading-relaxed text-[#64456c]">
-                No guardamos ningún dato en servidores: todo viaja en tu enlace para que se lo envíes por WhatsApp.
-              </p>
-
-              <div className="mt-5 space-y-3.5">
-                <label className="block">
-                  <span className="text-xs font-bold text-[#5c3b63]">
-                    ¿Cómo le dices de cariño? (Ej: Sofi, mi vida)
-                  </span>
-                  <input
-                    type="text"
-                    maxLength={32}
-                    value={customPara}
-                    onChange={(e) => setCustomPara(e.target.value)}
-                    placeholder="mi amor"
-                    className="mt-1 w-full rounded-2xl border border-[#ebd7f4] bg-white px-4 py-2.5 text-sm font-medium text-[#3a223d] outline-none focus:border-[#d84b86]"
-                  />
-                </label>
-
-                <label className="block">
-                  <span className="text-xs font-bold text-[#5c3b63]">
-                    Tu firma al final de las cartas
-                  </span>
-                  <input
-                    type="text"
-                    maxLength={36}
-                    value={customDe}
-                    onChange={(e) => setCustomDe(e.target.value)}
-                    placeholder="Tu novio que te adora"
-                    className="mt-1 w-full rounded-2xl border border-[#ebd7f4] bg-white px-4 py-2.5 text-sm font-medium text-[#3a223d] outline-none focus:border-[#d84b86]"
-                  />
-                </label>
-              </div>
-
-              <div className="mt-5">
-                <span className="text-[11px] font-bold text-[#7d5a87]">
-                  Tu enlace listo para compartir:
-                </span>
-                <div className="mt-1.5 flex items-center gap-2">
-                  <input
-                    type="text"
-                    readOnly
-                    value={generatedUrl}
-                    onFocus={(e) => e.target.select()}
-                    className="min-w-0 flex-1 rounded-xl border border-[#ebd7f4] bg-[#fff7fb] px-3 py-2 text-xs text-[#5c3b63]"
-                  />
-                  <button
-                    type="button"
-                    onClick={copyShareUrl}
-                    className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-[#d84b86] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#c13c75]"
-                  >
-                    {copied ? (
-                      <>
-                        <Check className="h-3.5 w-3.5" />
-                        <span>Copiado</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="h-3.5 w-3.5" />
-                        <span>Copiar</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
     </section>
   );
 }

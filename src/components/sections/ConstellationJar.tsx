@@ -1,15 +1,28 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Heart } from 'lucide-react';
+import { Heart, Music2, Sparkles } from 'lucide-react';
 import { loveConfig, type LoveReason } from '../../data/loveConfig';
 import { useSound } from '../../hooks/useSound';
 
-export function ConstellationJar() {
+interface ConstellationJarProps {
+  recipientName: string;
+}
+
+const SHOOTING_STARS = [
+  { id: 's1', top: '14%', left: '12%', delay: 0.1 },
+  { id: 's2', top: '28%', left: '58%', delay: 0.7 },
+  { id: 's3', top: '52%', left: '22%', delay: 1.35 },
+  { id: 's4', top: '20%', left: '78%', delay: 2.0 },
+];
+
+export function ConstellationJar({ recipientName }: ConstellationJarProps) {
   const [selected, setSelected] = useState<LoveReason>(loveConfig.reasons[0]);
   const [discoveredIds, setDiscoveredIds] = useState<string[]>([
     loveConfig.reasons[0].id,
   ]);
-  const { playSparkleChime, playFinaleHarp } = useSound();
+  const [showCelestialFinale, setShowCelestialFinale] = useState(false);
+  const [meteorKey, setMeteorKey] = useState(0);
+  const { playSparkleChime, playFinaleHarp, playSoftPop } = useSound();
 
   const allDiscovered = discoveredIds.length === loveConfig.reasons.length;
 
@@ -21,16 +34,24 @@ export function ConstellationJar() {
       setDiscoveredIds(next);
       if (next.length === loveConfig.reasons.length) {
         playFinaleHarp();
+        setShowCelestialFinale(true);
+        setMeteorKey((k) => k + 1);
         return;
       }
     }
     playSparkleChime(idx);
   };
 
+  const replayCelestialShow = () => {
+    playFinaleHarp();
+    setShowCelestialFinale(true);
+    setMeteorKey((k) => k + 1);
+  };
+
   return (
     <section id="constelacion" className="relative px-4 py-20 sm:px-8 sm:py-24">
       <div className="mx-auto max-w-6xl">
-        {/* Editorial Header (NO pill badges) */}
+        {/* Editorial Header */}
         <div className="mx-auto max-w-2xl text-center">
           <div className="flex items-center justify-center gap-3 text-[#8d5cd6]">
             <span className="font-display text-2xl italic opacity-75">V.</span>
@@ -59,7 +80,14 @@ export function ConstellationJar() {
 
         {/* Interactive Pastel Twilight Constellation Dome + Message Card */}
         <div className="mt-9 grid grid-cols-1 items-center gap-7 lg:mt-10 lg:grid-cols-12 lg:gap-8">
-          <div className="relative h-[360px] overflow-hidden rounded-[2rem] border-4 border-white/95 bg-gradient-to-br from-[#2d2147] via-[#4a3269] to-[#7c4d84] shadow-[0_30px_70px_-24px_rgba(74,50,105,0.58)] sm:h-[440px] sm:rounded-[2.5rem] lg:col-span-7">
+          <div
+            className={`relative h-[455px] overflow-hidden rounded-[2rem] border-4 border-white/95 transition-all duration-1000 sm:h-[475px] sm:rounded-[2.5rem] lg:col-span-7 ${
+              allDiscovered
+                ? 'bg-gradient-to-br from-[#23153f] via-[#4a296f] to-[#9b4f8c] shadow-[0_34px_80px_-20px_rgba(147,68,143,0.68)]'
+                : 'bg-gradient-to-br from-[#2d2147] via-[#4a3269] to-[#7c4d84] shadow-[0_30px_70px_-24px_rgba(74,50,105,0.58)]'
+            }`}
+          >
+            {/* Ambient Nebula Glows */}
             <div
               aria-hidden="true"
               className="pointer-events-none absolute -top-12 -left-12 h-56 w-56 rounded-full bg-[#ff9ec7]/35 blur-3xl"
@@ -70,7 +98,7 @@ export function ConstellationJar() {
             />
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute top-1/2 left-1/2 h-52 w-52 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#d5b8ff]/25 blur-3xl"
+              className="pointer-events-none absolute top-1/2 left-1/2 h-56 w-56 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#ffe3a8]/20 blur-3xl"
             />
 
             {/* Connecting Constellation SVG Lines */}
@@ -93,8 +121,8 @@ export function ConstellationJar() {
                     y1={reason.yPercent}
                     x2={next.xPercent}
                     y2={next.yPercent}
-                    stroke={lit ? '#ffd6e8' : 'rgba(255,255,255,0.18)'}
-                    strokeWidth={lit ? 0.55 : 0.35}
+                    stroke={lit ? '#ffe6b8' : 'rgba(255,255,255,0.18)'}
+                    strokeWidth={lit ? 0.6 : 0.35}
                     strokeDasharray={lit ? undefined : '1.4 1.4'}
                   />
                 );
@@ -152,9 +180,157 @@ export function ConstellationJar() {
               );
             })}
 
-            <div className="pointer-events-none absolute right-4 bottom-3.5 left-4 flex items-center justify-between text-[11px] font-semibold text-white/80">
+            {/* FULL-DOME CELESTIAL TRANSFORMATION WHEN ALL 9 STARS ARE LIT */}
+            <AnimatePresence>
+              {allDiscovered && showCelestialFinale && (
+                <motion.div
+                  key={meteorKey}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.7 }}
+                  className="absolute inset-0 z-30 flex flex-col items-center justify-center overflow-hidden bg-[#22133c]/82 px-5 py-6 text-center backdrop-blur-[5px] sm:p-7"
+                >
+                  {/* Shooting stars streaking diagonally across the sky */}
+                  {SHOOTING_STARS.map((star) => (
+                    <motion.span
+                      key={star.id}
+                      initial={{ x: -60, y: -40, opacity: 0 }}
+                      animate={{ x: 240, y: 150, opacity: [0, 1, 0] }}
+                      transition={{
+                        delay: star.delay,
+                        duration: 1.25,
+                        repeat: Infinity,
+                        repeatDelay: 2.8,
+                        ease: 'easeOut',
+                      }}
+                      style={{ top: star.top, left: star.left }}
+                      className="pointer-events-none absolute h-[2px] w-20 rotate-[32deg] rounded-full bg-gradient-to-r from-transparent via-[#ffe9b3] to-white shadow-[0_0_12px_#ffd6e8]"
+                    />
+                  ))}
+
+                  {/* Animated Rotating Celestial Astrolabe & Glowing Heart Constellation */}
+                  <div className="relative flex h-22 w-22 shrink-0 items-center justify-center sm:h-34 sm:w-34">
+                    <motion.svg
+                      viewBox="0 0 180 180"
+                      className="absolute inset-0 h-full w-full"
+                      animate={{ rotate: 360 }}
+                      transition={{ duration: 48, repeat: Infinity, ease: 'linear' }}
+                      fill="none"
+                    >
+                      <circle
+                        cx="90"
+                        cy="90"
+                        r="82"
+                        stroke="#ffe3b0"
+                        strokeWidth="1"
+                        strokeDasharray="3 5"
+                        opacity="0.55"
+                      />
+                      <circle
+                        cx="90"
+                        cy="90"
+                        r="66"
+                        stroke="#ffb8da"
+                        strokeWidth="1"
+                        opacity="0.4"
+                      />
+                      <circle cx="90" cy="8" r="2.6" fill="#ffe8b8" />
+                      <circle cx="172" cy="90" r="2.2" fill="#ffd6e8" />
+                      <circle cx="90" cy="172" r="2.6" fill="#ffe8b8" />
+                      <circle cx="8" cy="90" r="2.2" fill="#c7e6ff" />
+                    </motion.svg>
+
+                    {/* Self-drawing golden constellation heart */}
+                    <svg viewBox="0 0 100 100" className="relative z-10 h-14 w-14 sm:h-21 sm:w-21" fill="none">
+                      <motion.path
+                        d="M50 82 C50 82 14 58 14 35 C14 22 24 14 35 14 C42 14 47 18 50 23 C53 18 58 14 65 14 C76 14 86 22 86 35 C86 58 50 82 50 82 Z"
+                        stroke="#ffe8b3"
+                        strokeWidth="2.4"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        fill="rgba(255, 198, 227, 0.16)"
+                        initial={{ pathLength: 0, opacity: 0.2 }}
+                        animate={{ pathLength: 1, opacity: 1 }}
+                        transition={{ duration: 1.6, ease: 'easeInOut' }}
+                      />
+                      <circle cx="50" cy="82" r="2.8" fill="#ffffff" />
+                      <circle cx="14" cy="35" r="2.5" fill="#ffd6e8" />
+                      <circle cx="86" cy="35" r="2.5" fill="#ffd6e8" />
+                      <circle cx="50" cy="23" r="2.5" fill="#ffe8b3" />
+                    </svg>
+                  </div>
+
+                  <motion.p
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.4 }}
+                    className="font-hand mt-2 text-xl font-bold text-[#ffd6e8] sm:text-3xl"
+                  >
+                    ✦ constelación completa ✦
+                  </motion.p>
+
+                  <motion.h3
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.55 }}
+                    className="font-display mt-1 max-w-md text-xl leading-snug font-bold text-white sm:text-3xl"
+                  >
+                    El cielo entero lleva tu nombre, {recipientName}
+                  </motion.h3>
+
+                  <motion.p
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.7 }}
+                    className="mt-2 max-w-sm text-xs leading-relaxed text-[#f5e7ff]/90 sm:text-sm"
+                  >
+                    Encendiste cada una de mis razones favoritas para amarte. Cada vez que mires la noche, recuerda que alguien aquí brilla por ti.
+                  </motion.p>
+
+                  <motion.div
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ delay: 0.9 }}
+                    className="mt-4 flex flex-wrap items-center justify-center gap-2.5 sm:mt-5 sm:gap-3"
+                  >
+                    <button
+                      type="button"
+                      onClick={replayCelestialShow}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#ffe2a8]/60 bg-white/15 px-3.5 py-2 text-xs font-bold text-[#ffe8ba] backdrop-blur-xs transition hover:bg-white/25 sm:px-4"
+                    >
+                      <Music2 className="h-3.5 w-3.5" />
+                      <span>Repetir lluvia estelar</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playSoftPop();
+                        setShowCelestialFinale(false);
+                      }}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-white/90 px-3.5 py-2 text-xs font-bold text-[#3a223d] transition hover:bg-[#ffd6e8] sm:px-4"
+                    >
+                      <span>Seguir tocando estrellas</span>
+                    </button>
+                  </motion.div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            <div className="pointer-events-none absolute right-4 bottom-3.5 left-4 z-20 flex items-center justify-between text-[11px] font-semibold text-white/80">
               <span>✦ toca cada estrella</span>
-              <span>♪ pentatónica mágica</span>
+              {allDiscovered && !showCelestialFinale ? (
+                <button
+                  type="button"
+                  onClick={replayCelestialShow}
+                  className="pointer-events-auto inline-flex cursor-pointer items-center gap-1 text-[#ffe8ba] underline underline-offset-2"
+                >
+                  <Sparkles className="h-3 w-3" />
+                  <span>Ver cielo completo</span>
+                </button>
+              ) : (
+                <span>♪ pentatónica mágica</span>
+              )}
             </div>
           </div>
 
@@ -189,23 +365,6 @@ export function ConstellationJar() {
                   <span>una de mil razones más</span>
                 </div>
               </motion.div>
-            </AnimatePresence>
-
-            <AnimatePresence>
-              {allDiscovered && (
-                <motion.div
-                  initial={{ opacity: 0, y: 16, scale: 0.92 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  className="mt-4 rounded-3xl border-2 border-[#ffe29e] bg-gradient-to-r from-[#fff5cf] via-[#ffe2ef] to-[#eadbff] p-4 text-center shadow-md"
-                >
-                  <p className="font-hand text-2xl font-bold text-[#3a223d]">
-                    ✨ ¡Encendiste toda nuestra constelación! ✨
-                  </p>
-                  <p className="mt-1 text-xs font-semibold text-[#5c3b63]">
-                    Premio desbloqueado: me debes un abrazo extra largo en cuanto nos veamos 💗
-                  </p>
-                </motion.div>
-              )}
             </AnimatePresence>
           </div>
         </div>

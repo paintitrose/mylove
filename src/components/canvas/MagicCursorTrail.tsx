@@ -21,7 +21,8 @@ interface MagicCursorTrailProps {
 }
 
 /**
- * Lightweight 2D Canvas sparkle & pastel heart trail following pointer motion and click bursts.
+ * Pixel-exact 2D Canvas sparkle & pastel heart trail following pointer motion and click bursts.
+ * Explicitly locks CSS display dimensions to viewport pixels so HiDPI scaling never offsets coordinates.
  */
 export function MagicCursorTrail({ reducedMotion }: MagicCursorTrailProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -42,8 +43,10 @@ export function MagicCursorTrail({ reducedMotion }: MagicCursorTrailProps) {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       width = window.innerWidth;
       height = window.innerHeight;
-      canvas.width = width * dpr;
-      canvas.height = height * dpr;
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
 
@@ -54,16 +57,16 @@ export function MagicCursorTrail({ reducedMotion }: MagicCursorTrailProps) {
       for (let i = 0; i < count; i += 1) {
         if (sparkles.length > 130) sparkles.shift();
         const angle = Math.random() * Math.PI * 2;
-        const speed = burst ? 1.2 + Math.random() * 3.4 : 0.3 + Math.random() * 0.9;
+        const speed = burst ? 1.2 + Math.random() * 3.2 : 0.25 + Math.random() * 0.75;
         const roll = Math.random();
         sparkles.push({
           x,
           y,
           vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed - (burst ? 1.1 : 0.4),
-          size: burst ? 5 + Math.random() * 6 : 3.5 + Math.random() * 4.5,
+          vy: Math.sin(angle) * speed - (burst ? 0.9 : 0.3),
+          size: burst ? 4.8 + Math.random() * 5.5 : 3.2 + Math.random() * 4,
           alpha: 0.95,
-          decay: burst ? 0.018 + Math.random() * 0.015 : 0.024 + Math.random() * 0.018,
+          decay: burst ? 0.019 + Math.random() * 0.015 : 0.025 + Math.random() * 0.018,
           color: COLORS[Math.floor(Math.random() * COLORS.length)],
           shape: roll > 0.65 ? 'heart' : roll > 0.28 ? 'star' : 'dot',
           rotation: Math.random() * Math.PI * 2,
@@ -75,7 +78,7 @@ export function MagicCursorTrail({ reducedMotion }: MagicCursorTrailProps) {
     const onPointerMove = (e: PointerEvent) => {
       if (e.pointerType === 'touch') return;
       const now = performance.now();
-      if (now - lastEmit < 34) return;
+      if (now - lastEmit < 32) return;
       lastEmit = now;
       spawn(e.clientX, e.clientY, 1, false);
     };
@@ -135,7 +138,7 @@ export function MagicCursorTrail({ reducedMotion }: MagicCursorTrailProps) {
         const s = sparkles[i];
         s.x += s.vx;
         s.y += s.vy;
-        s.vy += 0.035;
+        s.vy += 0.032;
         s.alpha -= s.decay;
         s.rotation += s.vr;
 
@@ -174,7 +177,7 @@ export function MagicCursorTrail({ reducedMotion }: MagicCursorTrailProps) {
     <canvas
       ref={canvasRef}
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-50"
+      className="pointer-events-none fixed inset-0 z-50 h-full w-full"
     />
   );
 }

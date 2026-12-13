@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Heart, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { loveConfig, type OpenWhenLetter } from '../../data/loveConfig';
 import { WashiTape } from '../ui/WashiTape';
+import { EnvelopeSealArt } from '../ui/EnvelopeSealArt';
 import { useSound } from '../../hooks/useSound';
 
 interface OpenWhenEnvelopesProps {
@@ -35,13 +36,13 @@ export function OpenWhenEnvelopes({ senderSignature }: OpenWhenEnvelopesProps) {
   return (
     <section id="sobrecitos" className="relative px-4 py-20 sm:px-8 sm:py-24">
       <div className="mx-auto max-w-6xl">
-        {/* Editorial Header (NO pill badges) */}
+        {/* Editorial Header */}
         <div className="mx-auto max-w-2xl text-center">
           <div className="flex items-center justify-center gap-3 text-[#d84b86]">
             <span className="font-display text-2xl italic opacity-75">VI.</span>
             <span className="h-px w-10 bg-[#e5a8c9]" aria-hidden="true" />
             <span className="font-hand text-2xl font-bold sm:text-3xl">
-              cartitas para llevar en tu cel
+              cartitas para guardar contigo
             </span>
             <span className="h-px w-10 bg-[#e5a8c9]" aria-hidden="true" />
           </div>
@@ -54,11 +55,11 @@ export function OpenWhenEnvelopes({ senderSignature }: OpenWhenEnvelopesProps) {
           </h2>
 
           <p className="mt-3 text-sm font-medium text-[#5c3b63] sm:text-base">
-            Guarda este enlace y vuelve aquí cada vez que necesites un apapacho rápido sin importar la hora.
+            Vuelve aquí cada vez que quieras un apapacho rápido sin importar la hora. Cada sello guarda una cartita distinta.
           </p>
         </div>
 
-        {/* 6 Envelopes Grid */}
+        {/* 6 Envelopes Grid with unique bespoke wax-seal emblems */}
         <div className="mt-11 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {loveConfig.openWhenLetters.map((letter, idx) => {
             const wasOpened = openedIds.includes(letter.id);
@@ -85,17 +86,23 @@ export function OpenWhenEnvelopes({ senderSignature }: OpenWhenEnvelopesProps) {
                   }}
                 />
 
-                {/* Wax Seal Circle + Handwritten mood note (no pill) */}
-                <div className="relative z-10 mt-6 flex items-center justify-between gap-2">
+                {/* Artisan Embossed Wax Seal Medallion + Handwritten mood note */}
+                <div className="relative z-10 mt-5 flex items-center justify-between gap-2">
                   <span className="font-hand text-lg font-bold text-[#7c5587]">
                     ✦ {letter.moodNote}
                   </span>
 
                   <div
-                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-[3px] border-white text-white shadow-md transition-transform duration-300 group-hover:scale-110 group-hover:rotate-12"
-                    style={{ backgroundColor: letter.sealColor }}
+                    className="relative flex h-13 w-13 shrink-0 items-center justify-center rounded-full border-[3px] border-white text-white shadow-[0_8px_20px_-6px_rgba(58,34,61,0.4)] transition-transform duration-300 group-hover:scale-110 group-hover:rotate-10"
+                    style={{
+                      backgroundColor: letter.sealColor,
+                      boxShadow: `inset 0 0 0 3px rgba(255,255,255,0.28), 0 8px 18px -6px ${letter.sealColor}99`,
+                    }}
                   >
-                    <Heart className="h-4 w-4 fill-white" />
+                    <EnvelopeSealArt
+                      variant={letter.sealVariant}
+                      className="h-6 w-6 text-white"
+                    />
                   </div>
                 </div>
 
@@ -106,9 +113,12 @@ export function OpenWhenEnvelopes({ senderSignature }: OpenWhenEnvelopesProps) {
                   </h3>
                   <div className="mt-4 flex items-center justify-between border-t border-[#f2e2f8] pt-3">
                     <span className="font-hand text-lg font-bold text-[#d84b86]">
-                      {wasOpened ? 'Releer sobrecito ✦' : 'Toca el sello 💌'}
+                      {wasOpened ? 'Releer sobrecito ✦' : 'Toca el sello para abrir'}
                     </span>
-                    <span className="text-xl">{letter.vibeEmoji}</span>
+                    <EnvelopeSealArt
+                      variant={letter.sealVariant}
+                      className="h-4 w-4 text-[#b387c2]"
+                    />
                   </div>
                 </div>
               </motion.button>
@@ -158,13 +168,24 @@ export function OpenWhenEnvelopes({ senderSignature }: OpenWhenEnvelopesProps) {
                 <X className="h-5 w-5" />
               </button>
 
-              <p className="font-hand pr-10 text-xl font-bold text-[#8d5cd6]">
-                ✦ {activeLetter.label}
-              </p>
+              <div className="flex items-center gap-2.5 pr-10">
+                <span
+                  className="flex h-8 w-8 items-center justify-center rounded-full text-white shadow-xs"
+                  style={{ backgroundColor: activeLetter.sealColor }}
+                >
+                  <EnvelopeSealArt
+                    variant={activeLetter.sealVariant}
+                    className="h-4 w-4"
+                  />
+                </span>
+                <p className="font-hand text-xl font-bold text-[#8d5cd6]">
+                  {activeLetter.label}
+                </p>
+              </div>
 
               <h3
                 id="letter-modal-title"
-                className="font-hand mt-1 text-4xl font-bold text-[#d84b86]"
+                className="font-hand mt-2 text-4xl font-bold text-[#d84b86]"
               >
                 {activeLetter.salutation}
               </h3>
@@ -183,7 +204,7 @@ export function OpenWhenEnvelopes({ senderSignature }: OpenWhenEnvelopesProps) {
 
               <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
                 <span className="font-hand text-xl font-semibold text-[#64456c]">
-                  — {senderSignature} {activeLetter.vibeEmoji}
+                  — {senderSignature}
                 </span>
                 <button
                   type="button"
@@ -193,7 +214,7 @@ export function OpenWhenEnvelopes({ senderSignature }: OpenWhenEnvelopesProps) {
                   }}
                   className="cursor-pointer rounded-full bg-[#3a223d] px-5 py-2 text-xs font-bold text-white transition hover:bg-[#57345c]"
                 >
-                  Guardar en el corazón 💗
+                  Guardar en el corazón
                 </button>
               </div>
             </motion.div>

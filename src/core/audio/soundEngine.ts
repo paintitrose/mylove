@@ -1,9 +1,14 @@
 /**
- * Procedural Pastel Lo-Fi / Kalimba Sound Engine + Optional Custom MP3 Loader
- * Zero external audio dependency — works offline & unlocks cleanly on first user gesture.
+ * Studio-Grade Audio Engine with Smooth Crossfading:
+ * - Main background song (custom MP3 like Apocalypse, or procedural lo-fi synth)
+ * - Dedicated Vinyl Preview Track channel with real MP3 snippet support + smooth 1s crossfade
+ * - Automatically ducks/pauses the main song when a vinyl track plays (remembering exact timestamp)
+ *   and smoothly crossfades the main song BACK IN when the vinyl track finishes or pauses.
+ * - Full tactile Web Audio API SFX suite (wax seal, paper rustle, needle drop, chimes, harp).
  */
 
-export type AudioSourceMode = 'synth' | 'custom';
+export type AudioSourceMode = 'synth' | 'custom' | 'vinyl';
+export type SynthMoodId = 'clouds' | 'sunset' | 'midnight' | 'rain';
 
 export interface SoundState {
   isUnlocked: boolean;
@@ -12,30 +17,108 @@ export interface SoundState {
   volume: number;
   mode: AudioSourceMode;
   hasCustomTrack: boolean;
+  activeMood: SynthMoodId;
+  activeVinylTrackId: string | null;
+  activeTrackTitle: string | null;
+  activeTrackArtist: string | null;
 }
 
 type Listener = (state: SoundState) => void;
 
-// Dreamy Maj9 / Add9 progression in C major (frequencies in Hz)
-const CHORD_PROGRESSION: number[][] = [
-  [174.61, 220.0, 261.63, 329.63, 392.0], // Fmaj9
-  [164.81, 196.0, 246.94, 293.66, 392.0], // Em7
-  [146.83, 174.61, 220.0, 261.63, 329.63], // Dm9
-  [130.81, 164.81, 196.0, 246.94, 293.66], // Cmaj9
+interface MoodPreset {
+  tempoMs: number;
+  chords: number[][];
+  scale: number[];
+  padFilterHz: number;
+  waveform: OscillatorType;
+}
+
+const MOOD_PRESETS: Record<SynthMoodId, MoodPreset> = {
+  clouds: {
+    tempoMs: 1050,
+    padFilterHz: 920,
+    waveform: 'triangle',
+    chords: [
+      [174.61, 220.0, 261.63, 329.63, 392.0],
+      [164.81, 196.0, 246.94, 293.66, 392.0],
+      [146.83, 174.61, 220.0, 261.63, 329.63],
+      [130.81, 164.81, 196.0, 246.94, 293.66],
+    ],
+    scale: [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5],
+  },
+  sunset: {
+    tempoMs: 880,
+    padFilterHz: 1120,
+    waveform: 'sine',
+    chords: [
+      [196.0, 246.94, 293.66, 369.99, 440.0],
+      [164.81, 196.0, 246.94, 293.66, 369.99],
+      [130.81, 164.81, 196.0, 246.94, 293.66],
+      [146.83, 185.0, 220.0, 261.63, 329.63],
+    ],
+    scale: [587.33, 659.25, 739.99, 783.99, 880.0, 1174.66],
+  },
+  midnight: {
+    tempoMs: 1180,
+    padFilterHz: 780,
+    waveform: 'sine',
+    chords: [
+      [174.61, 220.0, 261.63, 329.63],
+      [146.83, 174.61, 220.0, 261.63],
+      [116.54, 146.83, 174.61, 220.0],
+      [130.81, 164.81, 196.0, 261.63],
+    ],
+    scale: [523.25, 587.33, 698.46, 783.99, 880.0, 1046.5],
+  },
+  rain: {
+    tempoMs: 980,
+    padFilterHz: 840,
+    waveform: 'triangle',
+    chords: [
+      [155.56, 196.0, 233.08, 293.66, 349.23],
+      [130.81, 155.56, 196.0, 233.08, 293.66],
+      [174.61, 207.65, 261.63, 311.13, 392.0],
+      [116.54, 155.56, 196.0, 233.08, 261.63],
+    ],
+    scale: [466.16, 523.25, 587.33, 622.25, 698.46, 783.99],
+  },
+};
+
+const PENTATONIC_NOTES = [
+  523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.51, 1567.98,
 ];
 
-// Kalimba / Music-box pentatonic scale for interactive chimes & ambient melody
-const PENTATONIC_NOTES = [
-  523.25, // C5
-  587.33, // D5
-  659.25, // E5
-  783.99, // G5
-  880.0, // A5
-  1046.5, // C6
-  1174.66, // D6
-  1318.51, // E6
-  1567.98, // G6
-];
+function fadeAudioElement(
+  el: HTMLAudioElement,
+  toVolume: number,
+  durationMs: number,
+  onDone?: () => void
+): () => void {
+  const fromVolume = el.volume;
+  const start = performance.now();
+  let rafId = 0;
+  let cancelled = false;
+
+  const step = (now: number) => {
+    if (cancelled) return;
+    const t = Math.min(1, (now - start) / Math.max(1, durationMs));
+    // Smooth equal-power ease
+    const eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+    el.volume = Math.max(0, Math.min(1, fromVolume + (toVolume - fromVolume) * eased));
+
+    if (t < 1) {
+      rafId = requestAnimationFrame(step);
+    } else {
+      onDone?.();
+    }
+  };
+
+  rafId = requestAnimationFrame(step);
+  return () => {
+    cancelled = true;
+    cancelAnimationFrame(rafId);
+  };
+}
 
 class PastelSoundEngine {
   private ctx: AudioContext | null = null;
@@ -48,8 +131,15 @@ class PastelSoundEngine {
   private chordStep = 0;
   private arpStep = 0;
 
-  private customAudioEl: HTMLAudioElement | null = null;
-  private customTrackUrl: string | null = null;
+  // Main background audio channel (e.g. Apocalypse)
+  private mainAudioEl: HTMLAudioElement | null = null;
+  private mainTrackUrl: string | null = null;
+  private cancelMainFade: (() => void) | null = null;
+
+  // Vinyl preview audio channel (crossfades smoothly between snippets)
+  private vinylAudioEl: HTMLAudioElement | null = null;
+  private cancelVinylFade: (() => void) | null = null;
+  private vinylRequestToken = 0;
 
   private state: SoundState = {
     isUnlocked: false,
@@ -58,6 +148,10 @@ class PastelSoundEngine {
     volume: 0.65,
     mode: 'synth',
     hasCustomTrack: false,
+    activeMood: 'clouds',
+    activeVinylTrackId: null,
+    activeTrackTitle: null,
+    activeTrackArtist: null,
   };
 
   private listeners = new Set<Listener>();
@@ -68,11 +162,14 @@ class PastelSoundEngine {
         if (!this.ctx) return;
         if (document.hidden && this.state.isPlaying) {
           this.ctx.suspend().catch(() => {});
-          this.customAudioEl?.pause();
+          this.mainAudioEl?.pause();
+          this.vinylAudioEl?.pause();
         } else if (!document.hidden && this.state.isPlaying && !this.state.isMuted) {
           this.ctx.resume().catch(() => {});
           if (this.state.mode === 'custom') {
-            this.customAudioEl?.play().catch(() => {});
+            this.mainAudioEl?.play().catch(() => {});
+          } else if (this.state.mode === 'vinyl' && this.vinylAudioEl) {
+            this.vinylAudioEl.play().catch(() => {});
           }
         }
       });
@@ -96,10 +193,14 @@ class PastelSoundEngine {
     this.listeners.forEach((fn) => fn(snapshot));
   }
 
+  private getTargetMusicVol(): number {
+    return this.state.isMuted ? 0 : this.state.volume * 0.72;
+  }
+
   public configureCustomTrack(url: string | null): void {
-    this.customTrackUrl = url;
+    this.mainTrackUrl = url;
     this.state.hasCustomTrack = Boolean(url);
-    if (url) {
+    if (url && this.state.mode !== 'vinyl') {
       this.state.mode = 'custom';
     }
     this.emit();
@@ -129,7 +230,6 @@ class PastelSoundEngine {
     sfxGain.gain.value = 0.85;
     sfxGain.connect(masterGain);
 
-    // Lush pastel echo bus
     const delayNode = ctx.createDelay(1.2);
     delayNode.delayTime.value = 0.38;
 
@@ -154,9 +254,6 @@ class PastelSoundEngine {
     return ctx;
   }
 
-  /**
-   * Must be called inside a user interaction handler (click/touch) to satisfy browser autoplay policies.
-   */
   public async unlockAndStart(): Promise<void> {
     const ctx = this.ensureContext();
     if (!ctx) return;
@@ -168,8 +265,8 @@ class PastelSoundEngine {
     this.state.isUnlocked = true;
     this.playWaxSealPop();
 
-    if (this.customTrackUrl) {
-      const loaded = await this.tryStartCustomTrack();
+    if (this.mainTrackUrl) {
+      const loaded = await this.fadeInMainTrack(1100);
       if (!loaded) {
         this.state.mode = 'synth';
         this.state.hasCustomTrack = false;
@@ -183,21 +280,156 @@ class PastelSoundEngine {
     this.emit();
   }
 
-  private async tryStartCustomTrack(): Promise<boolean> {
-    if (!this.customTrackUrl) return false;
+  private async fadeInMainTrack(durationMs = 1000): Promise<boolean> {
+    if (!this.mainTrackUrl) return false;
     try {
-      if (!this.customAudioEl) {
-        this.customAudioEl = new Audio(this.customTrackUrl);
-        this.customAudioEl.loop = true;
-        this.customAudioEl.preload = 'auto';
+      if (!this.mainAudioEl) {
+        this.mainAudioEl = new Audio(this.mainTrackUrl);
+        this.mainAudioEl.loop = true;
+        this.mainAudioEl.preload = 'auto';
+        this.mainAudioEl.volume = 0;
       }
-      this.customAudioEl.volume = this.state.isMuted ? 0 : this.state.volume * 0.7;
-      await this.customAudioEl.play();
+      this.cancelMainFade?.();
+      await this.mainAudioEl.play();
       this.state.mode = 'custom';
+      this.cancelMainFade = fadeAudioElement(
+        this.mainAudioEl,
+        this.getTargetMusicVol(),
+        durationMs
+      );
       return true;
     } catch {
       return false;
     }
+  }
+
+  private fadeOutMainTrack(durationMs = 850): void {
+    if (!this.mainAudioEl || this.mainAudioEl.paused) return;
+    this.cancelMainFade?.();
+    const el = this.mainAudioEl;
+    this.cancelMainFade = fadeAudioElement(el, 0, durationMs, () => {
+      el.pause();
+    });
+  }
+
+  private fadeOutVinylTrack(durationMs = 800): void {
+    if (!this.vinylAudioEl) return;
+    this.cancelVinylFade?.();
+    const oldEl = this.vinylAudioEl;
+    this.vinylAudioEl = null;
+    fadeAudioElement(oldEl, 0, durationMs, () => {
+      oldEl.pause();
+      oldEl.src = '';
+    });
+  }
+
+  /**
+   * Plays a dedicated Vinyl Turntable track with smooth crossfade:
+   * 1) Smoothly fades out main background song (preserving its timestamp!)
+   * 2) Crossfades out any previous vinyl track
+   * 3) Loads & smoothly fades in the new MP3 snippet (or falls back to its dedicated synth mood)
+   * 4) When the MP3 snippet finishes, automatically crossfades back to the main song!
+   */
+  public async playVinylTrack(options: {
+    id: string;
+    audioUrl?: string | null;
+    fallbackMood: SynthMoodId;
+    title: string;
+    artist: string;
+  }): Promise<void> {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    if (ctx.state === 'suspended') {
+      await ctx.resume();
+    }
+
+    const token = ++this.vinylRequestToken;
+    this.state.isUnlocked = true;
+    this.state.activeVinylTrackId = options.id;
+    this.state.activeMood = options.fallbackMood;
+    this.state.activeTrackTitle = options.title;
+    this.state.activeTrackArtist = options.artist;
+
+    this.playVinylNeedleDrop();
+
+    // Smoothly duck & pause main background track (keeping its exact playback position)
+    this.fadeOutMainTrack(950);
+    // Smoothly fade out any previous vinyl audio element
+    this.fadeOutVinylTrack(850);
+    this.stopAmbientLoop();
+
+    if (options.audioUrl) {
+      try {
+        const nextEl = new Audio(options.audioUrl);
+        nextEl.preload = 'auto';
+        nextEl.volume = 0;
+
+        // Auto-return smoothly to main background song when snippet ends
+        nextEl.addEventListener('ended', () => {
+          if (this.vinylAudioEl === nextEl) {
+            void this.returnToMainBackground(1100);
+          }
+        });
+
+        await nextEl.play();
+
+        // Guard against rapid track switching while loading
+        if (token !== this.vinylRequestToken) {
+          nextEl.pause();
+          return;
+        }
+
+        this.vinylAudioEl = nextEl;
+        this.state.mode = 'vinyl';
+        this.state.isPlaying = true;
+        this.cancelVinylFade = fadeAudioElement(
+          nextEl,
+          this.getTargetMusicVol(),
+          1050
+        );
+        this.emit();
+        return;
+      } catch {
+        // MP3 snippet not uploaded yet -> gracefully play the track's tailored pastel synth mood
+        if (token !== this.vinylRequestToken) return;
+      }
+    }
+
+    this.chordStep = 0;
+    this.arpStep = 0;
+    this.state.mode = 'synth';
+    this.state.isPlaying = true;
+    this.startAmbientLoop();
+    this.emit();
+  }
+
+  /**
+   * Smoothly crossfades out the vinyl preview and resumes the main background song
+   * (e.g. Apocalypse) right from where it paused!
+   */
+  public async returnToMainBackground(crossfadeMs = 1050): Promise<void> {
+    this.vinylRequestToken += 1;
+    this.fadeOutVinylTrack(crossfadeMs);
+    this.stopAmbientLoop();
+
+    this.state.activeVinylTrackId = null;
+    this.state.activeTrackTitle = null;
+    this.state.activeTrackArtist = null;
+
+    if (this.mainTrackUrl) {
+      const ok = await this.fadeInMainTrack(crossfadeMs);
+      if (ok) {
+        this.state.isPlaying = true;
+        this.emit();
+        return;
+      }
+    }
+
+    this.state.mode = 'synth';
+    this.state.activeMood = 'clouds';
+    this.state.isPlaying = true;
+    this.startAmbientLoop();
+    this.emit();
   }
 
   public togglePlay(): void {
@@ -211,14 +443,17 @@ class PastelSoundEngine {
 
     if (this.state.isPlaying) {
       this.stopAmbientLoop();
-      this.customAudioEl?.pause();
+      this.mainAudioEl?.pause();
+      this.vinylAudioEl?.pause();
       this.state.isPlaying = false;
     } else {
       if (ctx.state === 'suspended') {
         void ctx.resume();
       }
-      if (this.state.mode === 'custom' && this.customAudioEl) {
-        void this.customAudioEl.play().catch(() => {
+      if (this.state.mode === 'vinyl' && this.vinylAudioEl) {
+        void this.vinylAudioEl.play().catch(() => {});
+      } else if (this.state.mode === 'custom' && this.mainAudioEl) {
+        void this.mainAudioEl.play().catch(() => {
           this.state.mode = 'synth';
           this.startAmbientLoop();
         });
@@ -240,8 +475,12 @@ class PastelSoundEngine {
         0.08
       );
     }
-    if (this.customAudioEl) {
-      this.customAudioEl.volume = this.state.isMuted ? 0 : this.state.volume * 0.7;
+    const vol = this.getTargetMusicVol();
+    if (this.mainAudioEl && !this.mainAudioEl.paused) {
+      this.mainAudioEl.volume = vol;
+    }
+    if (this.vinylAudioEl && !this.vinylAudioEl.paused) {
+      this.vinylAudioEl.volume = vol;
     }
     this.emit();
   }
@@ -259,14 +498,19 @@ class PastelSoundEngine {
         0.05
       );
     }
-    if (this.customAudioEl) {
-      this.customAudioEl.volume = this.state.isMuted ? 0 : clamped * 0.7;
+    const vol = this.getTargetMusicVol();
+    if (this.mainAudioEl && !this.mainAudioEl.paused) {
+      this.mainAudioEl.volume = vol;
+    }
+    if (this.vinylAudioEl && !this.vinylAudioEl.paused) {
+      this.vinylAudioEl.volume = vol;
     }
     this.emit();
   }
 
   private startAmbientLoop(): void {
     if (this.loopTimer !== null) return;
+    const preset = MOOD_PRESETS[this.state.activeMood];
     this.scheduleChord();
     this.loopTimer = window.setInterval(() => {
       if (!this.state.isPlaying || this.state.isMuted || document.hidden) return;
@@ -275,7 +519,7 @@ class PastelSoundEngine {
       }
       this.scheduleKalimbaDrop();
       this.arpStep += 1;
-    }, 1050);
+    }, preset.tempoMs);
   }
 
   private stopAmbientLoop(): void {
@@ -287,8 +531,9 @@ class PastelSoundEngine {
 
   private scheduleChord(): void {
     if (!this.ctx || !this.musicGain) return;
+    const preset = MOOD_PRESETS[this.state.activeMood];
     const now = this.ctx.currentTime;
-    const chord = CHORD_PROGRESSION[this.chordStep % CHORD_PROGRESSION.length];
+    const chord = preset.chords[this.chordStep % preset.chords.length];
     this.chordStep += 1;
 
     chord.forEach((freq, idx) => {
@@ -297,36 +542,34 @@ class PastelSoundEngine {
       const filter = this.ctx.createBiquadFilter();
       const env = this.ctx.createGain();
 
-      osc.type = idx === 0 ? 'sine' : 'triangle';
+      osc.type = idx === 0 ? 'sine' : preset.waveform;
       osc.frequency.setValueAtTime(freq, now);
-      // Warm gentle detune for dreamy lo-fi chorus
       osc.detune.setValueAtTime((idx % 2 === 0 ? 1 : -1) * 4.5, now);
 
       filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(920, now);
-      filter.frequency.exponentialRampToValueAtTime(520, now + 4.1);
+      filter.frequency.setValueAtTime(preset.padFilterHz, now);
+      filter.frequency.exponentialRampToValueAtTime(480, now + 4.0);
 
       env.gain.setValueAtTime(0.0001, now);
-      env.gain.linearRampToValueAtTime(idx === 0 ? 0.08 : 0.042, now + 0.85);
-      env.gain.exponentialRampToValueAtTime(0.0001, now + 4.4);
+      env.gain.linearRampToValueAtTime(idx === 0 ? 0.08 : 0.042, now + 0.8);
+      env.gain.exponentialRampToValueAtTime(0.0001, now + 4.3);
 
       osc.connect(filter);
       filter.connect(env);
       env.connect(this.musicGain);
 
       osc.start(now + idx * 0.045);
-      osc.stop(now + 4.6);
+      osc.stop(now + 4.5);
     });
   }
 
   private scheduleKalimbaDrop(): void {
     if (!this.ctx || !this.musicGain || !this.delayNode) return;
-    // Leave gentle breathing room on some beats
-    if (Math.random() < 0.25) return;
+    if (Math.random() < 0.24) return;
 
+    const preset = MOOD_PRESETS[this.state.activeMood];
     const now = this.ctx.currentTime;
-    const note =
-      PENTATONIC_NOTES[Math.floor(Math.random() * (PENTATONIC_NOTES.length - 2))];
+    const note = preset.scale[Math.floor(Math.random() * preset.scale.length)];
 
     const osc = this.ctx.createOscillator();
     const env = this.ctx.createGain();
@@ -335,7 +578,7 @@ class PastelSoundEngine {
     osc.frequency.setValueAtTime(note, now);
 
     env.gain.setValueAtTime(0.0001, now);
-    env.gain.linearRampToValueAtTime(0.055, now + 0.025);
+    env.gain.linearRampToValueAtTime(0.052, now + 0.025);
     env.gain.exponentialRampToValueAtTime(0.0001, now + 1.35);
 
     osc.connect(env);
@@ -350,7 +593,6 @@ class PastelSoundEngine {
   // INTERACTIVE TACTILE SFX SUITE
   // ===========================================================================
 
-  /** Soft bubbly pop for UI buttons & stickers */
   public playSoftPop(): void {
     const ctx = this.ensureContext();
     if (!ctx || !this.sfxGain || this.state.isMuted) return;
@@ -374,14 +616,44 @@ class PastelSoundEngine {
     osc.stop(now + 0.14);
   }
 
-  /** Crisp wax seal pop + dreamy sparkle sweep when opening envelopes */
+  public playVinylNeedleDrop(): void {
+    const ctx = this.ensureContext();
+    if (!ctx || !this.sfxGain || this.state.isMuted) return;
+    if (ctx.state === 'suspended') void ctx.resume();
+
+    const now = ctx.currentTime;
+    const dur = 0.16;
+    const size = Math.floor(ctx.sampleRate * dur);
+    const buffer = ctx.createBuffer(1, size, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < size; i += 1) {
+      data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (size * 0.35)) * 0.55;
+    }
+
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = 1400;
+    filter.Q.value = 1.2;
+
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0.14, now);
+    env.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+    src.connect(filter);
+    filter.connect(env);
+    env.connect(this.sfxGain);
+    src.start(now);
+  }
+
   public playWaxSealPop(): void {
     const ctx = this.ensureContext();
     if (!ctx || !this.sfxGain || this.state.isMuted) return;
     if (ctx.state === 'suspended') void ctx.resume();
 
     const now = ctx.currentTime;
-    // Soft seal pop
     const popOsc = ctx.createOscillator();
     const popEnv = ctx.createGain();
     popOsc.type = 'triangle';
@@ -395,7 +667,6 @@ class PastelSoundEngine {
     popOsc.start(now);
     popOsc.stop(now + 0.13);
 
-    // Ascending magical celesta shimmer
     [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
       const osc = ctx.createOscillator();
       const env = ctx.createGain();
@@ -413,7 +684,6 @@ class PastelSoundEngine {
     });
   }
 
-  /** Subtle paper swoosh for flipping Polaroids or sliding letters */
   public playPaperRustle(): void {
     const ctx = this.ensureContext();
     if (!ctx || !this.sfxGain || this.state.isMuted) return;
@@ -450,7 +720,6 @@ class PastelSoundEngine {
     noise.stop(now + duration);
   }
 
-  /** Plays a harmonic pentatonic chime note based on star index */
   public playSparkleChime(index = 0): void {
     const ctx = this.ensureContext();
     if (!ctx || !this.sfxGain || this.state.isMuted) return;
@@ -489,7 +758,6 @@ class PastelSoundEngine {
     overtone.stop(now + 1.45);
   }
 
-  /** Romantic cascading harp glissando for the finale surprise */
   public playFinaleHarp(): void {
     const ctx = this.ensureContext();
     if (!ctx || !this.sfxGain || this.state.isMuted) return;
