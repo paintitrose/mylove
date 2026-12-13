@@ -286,7 +286,7 @@ class PastelSoundEngine {
       if (!this.mainAudioEl) {
         this.mainAudioEl = new Audio(this.mainTrackUrl);
         this.mainAudioEl.loop = true;
-        this.mainAudioEl.preload = 'auto';
+        this.mainAudioEl.preload = 'metadata';
         this.mainAudioEl.volume = 0;
       }
       this.cancelMainFade?.();
@@ -324,11 +324,11 @@ class PastelSoundEngine {
   }
 
   /**
-   * Plays a dedicated Vinyl Turntable track with smooth crossfade:
+   * Plays a dedicated Vinyl Turntable track with true overlapping crossfade:
    * 1) Smoothly fades out main background song (preserving its timestamp!)
-   * 2) Crossfades out any previous vinyl track
-   * 3) Loads & smoothly fades in the new MP3 snippet (or falls back to its dedicated synth mood)
-   * 4) When the MP3 snippet finishes, automatically crossfades back to the main song!
+   * 2) Crossfades out any previous vinyl track while the new one fades IN
+   * 3) ~1.5s BEFORE the snippet ends, fires `onTrackAboutToEnd()` so the turntable
+   *    can crossfade seamlessly into the NEXT track in the queue (zero dead silence!)
    */
   public async playVinylTrack(options: {
     id: string;
@@ -336,6 +336,8 @@ class PastelSoundEngine {
     fallbackMood: SynthMoodId;
     title: string;
     artist: string;
+    crossfadeMs?: number;
+    onTrackAboutToEnd?: () => void;
   }): Promise<void> {
     const ctx = this.ensureContext();
     if (!ctx) return;
@@ -343,6 +345,7 @@ class PastelSoundEngine {
       await ctx.resume();
     }
 
+    const fadeMs = options.crossfadeMs ?? 1250;
     const token = ++this.vinylRequestToken;
     this.state.isUnlocked = true;
     this.state.activeVinylTrackId = options.id;
@@ -353,9 +356,9 @@ class PastelSoundEngine {
     this.playVinylNeedleDrop();
 
     // Smoothly duck & pause main background track (keeping its exact playback position)
-    this.fadeOutMainTrack(950);
-    // Smoothly fade out any previous vinyl audio element
-    this.fadeOutVinylTrack(850);
+    this.fadeOutMainTrack(fadeMs);
+    // Smoothly fade out any previous vinyl audio element simultaneously
+    this.fadeOutVinylTrack(fadeMs);
     this.stopAmbientLoop();
 
     if (options.audioUrl) {
@@ -364,16 +367,34 @@ class PastelSoundEngine {
         nextEl.preload = 'auto';
         nextEl.volume = 0;
 
-        // Auto-return smoothly to main background song when snippet ends
-        nextEl.addEventListener('ended', () => {
-          if (this.vinylAudioEl === nextEl) {
+        let handoffTriggered = false;
+        const triggerNext = () => {
+          if (handoffTriggered || this.vinylAudioEl !== nextEl) return;
+          handoffTriggered = true;
+          if (options.onTrackAboutToEnd) {
+            options.onTrackAboutToEnd();
+          } else {
             void this.returnToMainBackground(1100);
+          }
+        };
+
+        // Start crossfading into the next track ~1.5s before this clip ends
+        nextEl.addEventListener('timeupdate', () => {
+          if (
+            !handoffTriggered &&
+            Number.isFinite(nextEl.duration) &&
+            nextEl.duration > 2.5 &&
+            nextEl.duration - nextEl.currentTime <= 1.5
+          ) {
+            triggerNext();
           }
         });
 
+        // Safety fallback if the clip is shorter than 2.5s or timeupdate skips the window
+        nextEl.addEventListener('ended', triggerNext);
+
         await nextEl.play();
 
-        // Guard against rapid track switching while loading
         if (token !== this.vinylRequestToken) {
           nextEl.pause();
           return;
@@ -385,12 +406,11 @@ class PastelSoundEngine {
         this.cancelVinylFade = fadeAudioElement(
           nextEl,
           this.getTargetMusicVol(),
-          1050
+          fadeMs
         );
         this.emit();
         return;
       } catch {
-        // MP3 snippet not uploaded yet -> gracefully play the track's tailored pastel synth mood
         if (token !== this.vinylRequestToken) return;
       }
     }

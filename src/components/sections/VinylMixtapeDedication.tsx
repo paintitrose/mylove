@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Pause, Play, RotateCcw } from 'lucide-react';
 import { loveConfig, type VinylTrack } from '../../data/loveConfig';
@@ -8,17 +8,24 @@ import { useSound } from '../../hooks/useSound';
 /**
  * ============================================================================
  *  MÓDULO OPCIONAL PARA PAREJAS MELÓMANAS (Tocadiscos de Vinilo Interactivo)
- *  - Soporta 5 fragmentos MP3 en public/audio/tracks/ con crossfade suave.
- *  - Al elegir una pista, baja suavemente la canción principal (recordando
- *    su minuto exacto) y la retoma automáticamente con crossfade cuando el
- *    fragmento termina, se pausa o al salir de esta sección.
+ *  - Al llegar a esta sección, inicia automáticamente la Pista 01 con crossfade
+ *    desde la canción principal (Apocalypse).
+ *  - Al acercarse el final de cada fragmento (~1.5s antes), hace crossfade
+ *    continuo a la siguiente pista de la lista (01 → 02 → 03 → 04 → 05 → 01).
+ *  - Al salir de esta sección, devuelve automáticamente la canción principal
+ *    justo en el segundo donde se quedó.
  *  - Para desactivarlo en otras parejas, solo comenta `<VinylMixtapeDedication />`
  *    en `src/App.tsx`.
  * ============================================================================
  */
 export function VinylMixtapeDedication() {
   const sectionRef = useRef<HTMLElement | null>(null);
+  const inViewRef = useRef(false);
+  const userStoppedRef = useRef(false);
+  const prefetchedUrlsRef = useRef(new Set<string>());
+
   const {
+    isUnlocked,
     isPlaying,
     isMuted,
     hasCustomTrack,
@@ -28,15 +35,54 @@ export function VinylMixtapeDedication() {
     togglePlay,
   } = useSound();
 
-  const [selectedTrack, setSelectedTrack] = useState<VinylTrack>(
-    loveConfig.melomanoVinyl.tracks[0]
-  );
+  const tracks = loveConfig.melomanoVinyl.tracks;
+  const [selectedTrack, setSelectedTrack] = useState<VinylTrack>(tracks[0]);
 
   const isVinylActive = activeVinylTrackId !== null;
   const isSpinning =
     isPlaying && !isMuted && activeVinylTrackId === selectedTrack.id;
 
-  // Auto-crossfade back to the main background song when scrolling away from the turntable
+  // Quietly warm up the next track's audio buffer so crossfade has zero buffering stutter
+  const prefetchTrack = useCallback((track: VinylTrack) => {
+    if (!track.audioUrl || prefetchedUrlsRef.current.has(track.audioUrl)) return;
+    prefetchedUrlsRef.current.add(track.audioUrl);
+    const link = document.createElement('link');
+    link.rel = 'prefetch';
+    link.as = 'audio';
+    link.href = track.audioUrl;
+    document.head.appendChild(link);
+  }, []);
+
+  const playTrackByIndex = useCallback(
+    (index: number) => {
+      const normalized = ((index % tracks.length) + tracks.length) % tracks.length;
+      const track = tracks[normalized];
+      const nextIndex = (normalized + 1) % tracks.length;
+
+      setSelectedTrack(track);
+      prefetchTrack(tracks[nextIndex]);
+
+      void playVinylTrack({
+        id: track.id,
+        audioUrl: track.audioUrl,
+        fallbackMood: track.moodId,
+        title: track.title,
+        artist: track.artist,
+        crossfadeMs: 1300,
+        onTrackAboutToEnd: () => {
+          // Only chain into the next vinyl track while the user is still enjoying this section
+          if (inViewRef.current && !userStoppedRef.current) {
+            playTrackByIndex(nextIndex);
+          } else {
+            void returnToMainBackground(1150);
+          }
+        },
+      });
+    },
+    [playVinylTrack, prefetchTrack, returnToMainBackground, tracks]
+  );
+
+  // Auto-start Track 01 when scrolling INTO the Vinyl section, and crossfade back to Apocalypse when leaving
   useEffect(() => {
     const el = sectionRef.current;
     if (!el) return;
@@ -44,39 +90,60 @@ export function VinylMixtapeDedication() {
     const observer = new IntersectionObserver(
       (entries) => {
         const entry = entries[0];
-        if (!entry.isIntersecting && activeVinylTrackId !== null) {
-          void returnToMainBackground(1150);
+        const ratio = entry.intersectionRatio;
+
+        if (entry.isIntersecting && ratio >= 0.28) {
+          inViewRef.current = true;
+          if (
+            isUnlocked &&
+            isPlaying &&
+            !isMuted &&
+            !userStoppedRef.current &&
+            activeVinylTrackId === null
+          ) {
+            playTrackByIndex(0);
+          }
+        } else if (!entry.isIntersecting) {
+          inViewRef.current = false;
+          userStoppedRef.current = false;
+          if (activeVinylTrackId !== null) {
+            void returnToMainBackground(1150);
+          }
         }
       },
-      { threshold: 0.05 }
+      { threshold: [0, 0.28] }
     );
 
     observer.observe(el);
     return () => observer.disconnect();
-  }, [activeVinylTrackId, returnToMainBackground]);
+  }, [
+    activeVinylTrackId,
+    isMuted,
+    isPlaying,
+    isUnlocked,
+    playTrackByIndex,
+    returnToMainBackground,
+  ]);
 
-  const handleTrackClick = (track: VinylTrack) => {
-    setSelectedTrack(track);
-    void playVinylTrack({
-      id: track.id,
-      audioUrl: track.audioUrl,
-      fallbackMood: track.moodId,
-      title: track.title,
-      artist: track.artist,
-    });
+  const handleTrackClick = (index: number) => {
+    userStoppedRef.current = false;
+    playTrackByIndex(index);
   };
 
   const handleTurntableToggle = () => {
+    const idx = tracks.findIndex((t) => t.id === selectedTrack.id);
     if (activeVinylTrackId !== selectedTrack.id) {
-      handleTrackClick(selectedTrack);
+      userStoppedRef.current = false;
+      playTrackByIndex(idx >= 0 ? idx : 0);
     } else if (isPlaying) {
-      // Pausing the vinyl smoothly brings back the main background song if available
+      userStoppedRef.current = true;
       if (hasCustomTrack) {
         void returnToMainBackground(950);
       } else {
         togglePlay();
       }
     } else {
+      userStoppedRef.current = false;
       togglePlay();
     }
   };
@@ -164,9 +231,9 @@ export function VinylMixtapeDedication() {
                       <img
                         src={selectedTrack.coverImage}
                         alt={selectedTrack.title}
+                        decoding="async"
                         className="h-full w-full object-cover"
                       />
-                      {/* Center spindle hole */}
                       <span className="absolute h-4 w-4 rounded-full border-2 border-white bg-[#2c1931] shadow-sm" />
                     </div>
                   </div>
@@ -219,13 +286,16 @@ export function VinylMixtapeDedication() {
               </div>
 
               <p className="font-hand mt-3 text-center text-xl font-bold text-[#7c5587]">
-                elige una canción y escucha el crossfade suave ♪
+                las 5 canciones se enlazan solitas con crossfade ♪
               </p>
 
               {hasCustomTrack && isVinylActive && (
                 <button
                   type="button"
-                  onClick={() => void returnToMainBackground(1050)}
+                  onClick={() => {
+                    userStoppedRef.current = true;
+                    void returnToMainBackground(1050);
+                  }}
                   className="mt-2.5 inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-white/85 px-4 py-1.5 text-xs font-bold text-[#d84b86] shadow-xs transition hover:bg-[#ffd6e8]/80"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
@@ -237,7 +307,7 @@ export function VinylMixtapeDedication() {
             {/* RIGHT: 5-Song Tracklist + Translated Spanish Lyrics & Liner Notes */}
             <div className="flex flex-col gap-5 lg:col-span-7">
               <div className="space-y-2">
-                {melomanoVinyl.tracks.map((track) => {
+                {tracks.map((track, idx) => {
                   const active = selectedTrack.id === track.id;
                   const playingThis =
                     activeVinylTrackId === track.id && isPlaying && !isMuted;
@@ -246,7 +316,7 @@ export function VinylMixtapeDedication() {
                     <motion.button
                       key={track.id}
                       type="button"
-                      onClick={() => handleTrackClick(track)}
+                      onClick={() => handleTrackClick(idx)}
                       whileHover={{ x: 4 }}
                       whileTap={{ scale: 0.99 }}
                       className={`flex w-full cursor-pointer items-center gap-3.5 rounded-2xl border px-4 py-3 text-left transition ${
@@ -260,6 +330,7 @@ export function VinylMixtapeDedication() {
                           src={track.coverImage}
                           alt={`Portada de ${track.title}`}
                           loading="lazy"
+                          decoding="async"
                           className="h-full w-full object-cover"
                         />
                         {playingThis && (
@@ -318,12 +389,10 @@ export function VinylMixtapeDedication() {
                     </span>
                   </div>
 
-                  {/* Quoted Spanish Lyrics */}
                   <blockquote className="font-display mt-3.5 text-base leading-relaxed font-medium italic text-[#3a223d] sm:text-lg">
                     “{selectedTrack.lyricsQuote}”
                   </blockquote>
 
-                  {/* Personal Handwritten Liner Note */}
                   <p className="mt-3 font-hand text-2xl leading-snug font-semibold text-[#7b4c8c]">
                     — {selectedTrack.linerNote}
                   </p>

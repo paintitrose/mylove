@@ -21,6 +21,8 @@ export function useSound() {
       fallbackMood: SynthMoodId;
       title: string;
       artist: string;
+      crossfadeMs?: number;
+      onTrackAboutToEnd?: () => void;
     }) => soundEngine.playVinylTrack(opts),
     returnToMainBackground: (ms?: number) =>
       soundEngine.returnToMainBackground(ms),

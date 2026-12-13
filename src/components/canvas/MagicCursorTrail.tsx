@@ -53,9 +53,16 @@ export function MagicCursorTrail({ reducedMotion }: MagicCursorTrailProps) {
     resize();
     window.addEventListener('resize', resize, { passive: true });
 
+    let rafId = 0;
+
+    const ensureLoop = () => {
+      if (rafId !== 0) return;
+      rafId = requestAnimationFrame(tick);
+    };
+
     const spawn = (x: number, y: number, count: number, burst = false) => {
       for (let i = 0; i < count; i += 1) {
-        if (sparkles.length > 130) sparkles.shift();
+        if (sparkles.length > 120) sparkles.shift();
         const angle = Math.random() * Math.PI * 2;
         const speed = burst ? 1.2 + Math.random() * 3.2 : 0.25 + Math.random() * 0.75;
         const roll = Math.random();
@@ -73,6 +80,7 @@ export function MagicCursorTrail({ reducedMotion }: MagicCursorTrailProps) {
           vr: (Math.random() - 0.5) * 0.09,
         });
       }
+      ensureLoop();
     };
 
     const onPointerMove = (e: PointerEvent) => {
@@ -128,12 +136,13 @@ export function MagicCursorTrail({ reducedMotion }: MagicCursorTrailProps) {
       ctx.restore();
     };
 
-    let rafId = 0;
-    const tick = () => {
-      rafId = requestAnimationFrame(tick);
-      if (document.hidden) return;
+    function tick() {
+      if (document.hidden) {
+        rafId = 0;
+        return;
+      }
 
-      ctx.clearRect(0, 0, width, height);
+      ctx!.clearRect(0, 0, width, height);
       for (let i = sparkles.length - 1; i >= 0; i -= 1) {
         const s = sparkles[i];
         s.x += s.vx;
@@ -150,18 +159,22 @@ export function MagicCursorTrail({ reducedMotion }: MagicCursorTrailProps) {
         if (s.shape === 'star') drawStar(s);
         else if (s.shape === 'heart') drawHeart(s);
         else {
-          ctx.save();
-          ctx.globalAlpha = s.alpha;
-          ctx.fillStyle = s.color;
-          ctx.beginPath();
-          ctx.arc(s.x, s.y, s.size * 0.36, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
+          ctx!.save();
+          ctx!.globalAlpha = s.alpha;
+          ctx!.fillStyle = s.color;
+          ctx!.beginPath();
+          ctx!.arc(s.x, s.y, s.size * 0.36, 0, Math.PI * 2);
+          ctx!.fill();
+          ctx!.restore();
         }
       }
-    };
 
-    tick();
+      if (sparkles.length > 0) {
+        rafId = requestAnimationFrame(tick);
+      } else {
+        rafId = 0;
+      }
+    }
 
     return () => {
       cancelAnimationFrame(rafId);

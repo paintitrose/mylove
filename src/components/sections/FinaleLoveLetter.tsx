@@ -62,6 +62,7 @@ export function FinaleLoveLetter({
   const sectionRef = useRef<HTMLElement | null>(null);
   const burstCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const particlesRef = useRef<BurstParticle[]>([]);
+  const startBurstLoopRef = useRef<(() => void) | null>(null);
 
   const [heartbeats, setHeartbeats] = useState(1);
   const [moon] = useState(() => getCurrentMoonPhase());
@@ -122,9 +123,12 @@ export function FinaleLoveLetter({
 
     let rafId = 0;
     const draw = () => {
-      rafId = requestAnimationFrame(draw);
       const list = particlesRef.current;
-      if (list.length === 0) return;
+      if (list.length === 0) {
+        ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+        rafId = 0;
+        return;
+      }
 
       ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
 
@@ -167,14 +171,22 @@ export function FinaleLoveLetter({
         ctx.restore();
       }
 
-      if (list.length === 0) {
+      if (list.length > 0) {
+        rafId = requestAnimationFrame(draw);
+      } else {
         ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+        rafId = 0;
       }
     };
 
-    draw();
+    startBurstLoopRef.current = () => {
+      if (rafId === 0) {
+        rafId = requestAnimationFrame(draw);
+      }
+    };
 
     return () => {
+      startBurstLoopRef.current = null;
       cancelAnimationFrame(rafId);
       window.removeEventListener('resize', resize);
     };
@@ -243,6 +255,7 @@ export function FinaleLoveLetter({
         kind: roll > 0.45 ? 'heart' : roll > 0.16 ? 'petal' : 'star',
       });
     }
+    startBurstLoopRef.current?.();
   };
 
   return (
