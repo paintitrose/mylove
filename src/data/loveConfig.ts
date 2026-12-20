@@ -238,12 +238,12 @@ export const loveConfig: LoveConfig = {
     subcopy:
       'Me encanta pensar que, estemos donde estemos, nuestros días se cruzan en cada risa compartida, en cada conversación bonita y bajo la misma luna.',
     herPortrait: {
-      image: 'illustrations/distance-her-window.jpg',
+      image: 'illustrations/distance-her-window2.jpg',
       caption: 'Tú, mi persona favorita',
       note: '“esa luz bonita que traes contigo”',
     },
     hisPortrait: {
-      image: 'illustrations/distance-his-window.jpg',
+      image: 'illustrations/distance-his-window2.jpg',
       caption: 'Yo, pensando en ti',
       note: '“añorando el día que te conocí”',
     },
