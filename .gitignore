@@ -5,3 +5,7 @@ dist-ssr
 .DS_Store
 .vscode/*
 !.vscode/extensions.json
+
+# Personal photos kept locally only (never tracked in git/GitHub)
+public/illustrations/distance-her-window.jpg
+public/illustrations/distance-his-window.jpg
